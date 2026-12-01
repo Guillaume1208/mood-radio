@@ -1,0 +1,9 @@
+.env
+.cache
+samples/
+glossary/
+node_modules/
+.venv/
+logs/
+__pycache__/
+dist/
