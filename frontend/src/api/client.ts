@@ -34,6 +34,9 @@ export interface SteerBody {
   driver: 'host' | 'user';
 }
 
+/** 👍 / 👎 steer the curator; skip and back carry no signal (sent for the study log). */
+export type FeedbackType = 'like' | 'unlike' | 'dislike' | 'skip' | 'back';
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -77,6 +80,7 @@ export const api = {
   /** Short-lived access token for the Web Playback SDK. */
   token: () => request<{ access_token: string; expires_in: number }>('GET', '/api/token'),
   steer: (body: SteerBody) => request<void>('POST', '/api/steer', body),
+  feedback: (type: FeedbackType, uri: string | null) => request<void>('POST', '/api/feedback', { type, uri }),
   next: () => request<TrackResponse>('GET', '/api/next'),
   /** Start one track on the browser's player (our queue, one track at a time). */
   play: (deviceId: string, uri: string, positionMs = 0) =>

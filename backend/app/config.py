@@ -32,6 +32,13 @@ class Settings:
     frontend_url: str = "http://127.0.0.1:5173"
     # Sessions survive a back-end restart (uvicorn --reload). None = memory only.
     session_file: Path | None = BACKEND_DIR / ".cache" / "sessions.json"
+    # The curator's local model (free, via Ollama). "off" = no model: the radio shuffles the station.
+    ollama_url: str = "http://127.0.0.1:11434"
+    # Measured on a laptop RTX 3050: llama3.2:3b labels at ~0.4 s/song with 92% mood accuracy and
+    # scouts in ~5 s. gemma3:4b scouts better songs but ~3x slower (see backend/README.md).
+    ollama_model: str = "llama3.2:3b"
+    # Mood/genre labels the model gave each song, kept so each song is labelled once.
+    song_labels_file: Path | None = BACKEND_DIR / ".cache" / "song_labels.json"
 
     @property
     def spotify_configured(self) -> bool:
@@ -46,4 +53,6 @@ def load_settings() -> Settings:
         client_secret=os.getenv("SPOTIFY_CLIENT_SECRET", "").strip(),
         redirect_uri=os.getenv("SPOTIFY_REDIRECT_URI", "").strip() or Settings.redirect_uri,
         frontend_url=(os.getenv("FRONTEND_URL", "").strip() or Settings.frontend_url).rstrip("/"),
+        ollama_url=(os.getenv("OLLAMA_URL", "").strip() or Settings.ollama_url).rstrip("/"),
+        ollama_model=os.getenv("OLLAMA_MODEL", "").strip() or Settings.ollama_model,
     )

@@ -8,8 +8,8 @@ from pydantic import BaseModel
 from .spotify import UserAPI, pick_image
 
 LIBRARY_ID = "library"
-# Enough variety for a session without loading huge libraries page by page.
-POOL_MAX_TRACKS = 500
+# Enough for most libraries (also used to recognise songs you already know); loaded once, cached.
+POOL_MAX_TRACKS = 1000
 # The big cover is 300 px (600 px on a 2x screen).
 COVER_PX = 600
 
@@ -18,10 +18,12 @@ class TrackOut(BaseModel):
     id: str
     uri: str
     title: str
-    artist: str
+    artist: str  # all artists, comma-separated, for display
+    main_artist: str  # first artist, for Last.fm lookups
     album: str
     image: str | None
     duration_ms: int
+    year: str = ""  # release year, helps the model place songs it doesn't know
 
 
 def normalize_track(raw: Any) -> TrackOut | None:
@@ -34,16 +36,18 @@ def normalize_track(raw: Any) -> TrackOut | None:
     uri = raw.get("uri") or ""
     if not uri.startswith("spotify:track:"):
         return None
-    artists = ", ".join(a["name"] for a in raw.get("artists") or [] if a and a.get("name"))
+    names = [a["name"] for a in raw.get("artists") or [] if a and a.get("name")]
     album = raw.get("album") or {}
     return TrackOut(
         id=raw.get("id") or uri.rsplit(":", 1)[-1],
         uri=uri,
         title=raw.get("name") or "Unknown title",
-        artist=artists or "Unknown artist",
+        artist=", ".join(names) or "Unknown artist",
+        main_artist=names[0] if names else "Unknown artist",
         album=album.get("name") or "",
         image=pick_image(album.get("images"), COVER_PX),
         duration_ms=int(raw.get("duration_ms") or 0),
+        year=(album.get("release_date") or "")[:4],
     )
 
 

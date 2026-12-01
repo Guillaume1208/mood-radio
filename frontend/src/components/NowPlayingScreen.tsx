@@ -64,6 +64,8 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
                 <span className="vfd vfd--alert" role="alert">
                   {alert}
                 </span>
+              ) : state.tuning ? (
+                <span className="vfd vfd--artist vfd--blink">Tuning in…</span>
               ) : (
                 <span className="vfd vfd--artist">{track?.artist ?? idleLine}</span>
               )}

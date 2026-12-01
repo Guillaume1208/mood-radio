@@ -27,9 +27,11 @@ def test_next_without_steer_plays_whole_library_without_repeats(client: TestClie
         "uri": "spotify:track:L01",
         "title": "Library Song 1",
         "artist": "Artist 1",
+        "main_artist": "Artist 1",
         "album": "Album L01",
         "image": "https://img/L01-640",  # big enough for the 300 px cover on a 2x screen
         "duration_ms": 200_000,
+        "year": "",
     }
 
 
@@ -58,8 +60,12 @@ def test_empty_station(client: TestClient) -> None:
 
 def test_pool_is_cached_between_steers(client: TestClient, fake: FakeSpotify) -> None:
     log_in(client)
+    # Quick knob turns: the second steer cancels the first refill, but not the playlist load.
     client.post("/api/steer", json={"station": "A", "discovery": 0})
     client.post("/api/steer", json={"station": "A", "discovery": 4})
+    nexts(client, 1)
+    client.post("/api/steer", json={"station": "A", "discovery": 2})
+    nexts(client, 1)
     assert len([r for r in fake.requests if r.url.path == "/v1/playlists/A/items"]) == 1
 
 

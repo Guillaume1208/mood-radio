@@ -47,7 +47,7 @@ component styles in [src/styles/app.css](src/styles/app.css) only read those var
 | `src/components/ConnectScreen.tsx` | Start screen: connecting, signed out, errors, demo mode |
 | `src/player/SpotifyEngine.ts` | Real playback: Web Playback SDK device, our queue, back/skip history, detecting when a song ends |
 | `src/player/FakeEngine.ts` | Demo-mode playback (fake songs, pretend clock) |
-| `src/player/steerSync.ts` | Sends control changes to `/api/steer` (debounced) |
+| `src/player/radioSync.ts` | Sends control changes (`/api/steer`, debounced) and 👍/👎/skip/back (`/api/feedback`) in order |
 | `src/data/fakeData.ts` | Demo stations and songs |
 | `src/lib/useRotaryKnob.ts` | Knob drag: `atan2` angle, accumulated rotation, snap on release, arrow keys |
 | `src/lib/mood.ts` | Mood labels/colours, point → mood name + intensity |

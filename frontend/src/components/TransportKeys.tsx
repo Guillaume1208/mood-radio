@@ -12,7 +12,7 @@ export function ThumbDownKey() {
 }
 
 export function ThumbUpKey() {
-  const { state, dispatch } = useRadio();
+  const { state, controls } = useRadio();
   return (
     <HwKey
       variant="like"
@@ -20,7 +20,7 @@ export function ThumbUpKey() {
       ledOn={state.liked}
       aria-label="More like this"
       aria-pressed={state.liked}
-      onClick={() => dispatch({ type: 'thumb/up' })}
+      onClick={controls.thumbUp}
     >
       <ThumbUp />
     </HwKey>

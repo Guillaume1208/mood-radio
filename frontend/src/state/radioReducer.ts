@@ -20,6 +20,8 @@ export interface RadioState {
   liked: boolean;
   // Playback, as reported by the playback engine (Spotify player or the demo player).
   player: PlayerStatus;
+  /** Waiting for the host's next pick (after skip, 👎 or a control change). */
+  tuning: boolean;
   playing: boolean;
   current: Track | null;
   elapsedMs: number;
@@ -57,6 +59,7 @@ export type RadioAction =
   | { type: 'transport/toggle' }
   | { type: 'player/status'; status: PlayerStatus['status']; error?: string | null }
   | { type: 'player/error'; error: string | null }
+  | { type: 'player/tuning'; tuning: boolean }
   | { type: 'player/state'; current: Track | null; elapsedMs: number; playing: boolean }
   | { type: 'menu/open' }
   | { type: 'menu/close' }
@@ -66,6 +69,7 @@ export const DISCOVERY_STEPS = ['All familiar', 'Mostly familiar', 'Mix', 'Mostl
 
 const NO_PLAYBACK = {
   player: { status: 'off', error: null } as PlayerStatus,
+  tuning: false,
   playing: false,
   current: null,
   elapsedMs: 0,
@@ -150,6 +154,8 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       return { ...state, player: { status: action.status, error: action.error ?? null } };
     case 'player/error':
       return { ...state, player: { ...state.player, error: action.error } };
+    case 'player/tuning':
+      return action.tuning === state.tuning ? state : { ...state, tuning: action.tuning };
     case 'player/state': {
       const changed = action.current?.uri !== state.current?.uri;
       if (!changed && action.elapsedMs === state.elapsedMs && action.playing === state.playing) return state;

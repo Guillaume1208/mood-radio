@@ -219,6 +219,8 @@ Inspired by early-2000s media-player skins, translucent plastic gadgets, chrome 
 
 ## 7. Architecture
 
+> **Decision (Dec 2026): the curator runs on a free local model (Ollama), split into two small jobs.** It must be 100% free (hosted APIs and Last.fm need payment). Small local models are unreliable at picking songs directly, so instead: (1) the model **labels** every station song once with mood words + genres chosen from fixed lists, saved to disk, and a word→valence/arousal table (`backend/app/moods.py`) places songs on the mood grid, so familiar picks need no model call; (2) the model **scouts** new songs, which Spotify search verifies (invented songs are dropped). Pool, known/new mix, resolver, queue, 👍/👎 and host mode below are unchanged. Setup and details: `backend/README.md`.
+
 ```
 Browser (React + Vite)                 Back end (Python FastAPI)                 Outside services
 ┌───────────────────────┐   REST      ┌──────────────────────────────┐          ┌──────────────┐

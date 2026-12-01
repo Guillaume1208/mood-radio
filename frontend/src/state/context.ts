@@ -6,6 +6,8 @@ export interface Controls {
   togglePlay(): void;
   skip(): void;
   back(): void;
+  /** 👍 (toggle): steer toward songs like this one. */
+  thumbUp(): void;
   /** 👎: skip and steer away. */
   thumbDown(): void;
 }

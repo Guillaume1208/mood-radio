@@ -1318,7 +1318,8 @@ button {
   cursor: pointer;
 }
 
-.status__lamp.is-blinking {
+.status__lamp.is-blinking,
+.vfd--blink {
   animation: lamp-blink 1s steps(2, jump-none) infinite;
 }
 @keyframes lamp-blink {
@@ -1328,7 +1329,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status__lamp.is-blinking {
+  .status__lamp.is-blinking,
+  .vfd--blink {
     animation: none;
   }
 }

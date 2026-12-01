@@ -113,6 +113,8 @@ export class SpotifyEngine implements PlaybackEngine {
     try {
       let track = this.forward.pop();
       if (!track) {
+        // The host may need a moment (e.g. right after 👎): say so on the display.
+        this.dispatch({ type: 'player/tuning', tuning: true });
         await this.beforeNext();
         track = toTrack(await api.next());
       }
@@ -121,6 +123,7 @@ export class SpotifyEngine implements PlaybackEngine {
       this.reportError(e);
     } finally {
       this.busy = false;
+      this.dispatch({ type: 'player/tuning', tuning: false });
     }
   }
 
