@@ -17,6 +17,7 @@ class SpotifySession:
     user_id: str = ""
     display_name: str = ""
     product: str = ""  # "premium", "free", or "" if Spotify didn't say
+    scope: str = ""  # scopes the user granted, space-separated ("" = unknown: older login)
 
 
 class SessionStore:

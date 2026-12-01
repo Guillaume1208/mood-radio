@@ -40,11 +40,32 @@ class SpotifyAPIError(Exception):
         return cls(r.status_code, message, r.headers.get("Retry-After"))
 
 
+def pick_image(images: list[dict[str, Any]] | None, target: int) -> str | None:
+    """Smallest image that is still at least `target` px wide. Images without a known
+    width (custom uploads) count as large."""
+    images = [i for i in images or [] if i and i.get("url")]
+    if not images:
+        return None
+    by_width = sorted(images, key=lambda i: i.get("width") or 10_000)
+    for image in by_width:
+        if (image.get("width") or 10_000) >= target:
+            return image["url"]
+    return by_width[-1]["url"]
+
+
 def apply_token(session: SpotifySession, token: dict[str, Any]) -> None:
     session.access_token = token["access_token"]
     session.expires_at = time.time() + int(token.get("expires_in", 3600))
     # Spotify only sometimes rotates the refresh token.
     session.refresh_token = token.get("refresh_token") or session.refresh_token
+    session.scope = token.get("scope") or session.scope
+
+
+def missing_scopes(session: SpotifySession) -> list[str]:
+    """Scopes we need that this login didn't grant. A login from before we recorded
+    scopes counts as missing all of them, so it gets upgraded by logging in again."""
+    granted = set(session.scope.split())
+    return [s for s in SCOPES if s not in granted]
 
 
 class SpotifyClient:
@@ -126,35 +147,65 @@ class UserAPI:
             self.store.save()
             self.session = current
 
-    async def get(self, path_or_url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def request(
+        self,
+        method: str,
+        path_or_url: str,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """Call the Web API. Returns the JSON body, or None for empty answers (player commands)."""
         url = path_or_url if path_or_url.startswith("https://") else f"{API_URL}{path_or_url}"
         token = await self.access_token()
-        r = await self.client.http.get(url, params=params, headers={"Authorization": f"Bearer {token}"})
+        r = await self._send(method, url, token, params, json)
         if r.status_code == 401:
             await self._refresh(stale_token=token)
-            r = await self.client.http.get(
-                url, params=params, headers={"Authorization": f"Bearer {self.session.access_token}"}
-            )
+            r = await self._send(method, url, self.session.access_token, params, json)
         if r.status_code >= 400:
             raise SpotifyAPIError.from_response(r)
-        return r.json()
+        if r.status_code == 204 or not r.content:
+            return None
+        try:
+            return r.json()
+        except ValueError:
+            return None
 
-    async def paginate(self, path: str, limit: int = 50) -> AsyncIterator[dict[str, Any]]:
+    async def _send(
+        self, method: str, url: str, token: str, params: dict[str, Any] | None, json: dict[str, Any] | None
+    ) -> httpx.Response:
+        return await self.client.http.request(
+            method, url, params=params, json=json, headers={"Authorization": f"Bearer {token}"}
+        )
+
+    async def get(self, path_or_url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return await self.request("GET", path_or_url, params=params) or {}
+
+    async def paginate(
+        self,
+        path: str,
+        limit: int = 50,
+        params: dict[str, Any] | None = None,
+        max_items: int | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
         """Yield every item of a paged endpoint by following `next`.
 
         Development Mode has cut some page sizes (search must be <= 10), so if the first
         page is rejected with 400 we retry it once with limit=10.
         """
         try:
-            page = await self.get(path, {"limit": limit})
+            page = await self.get(path, {**(params or {}), "limit": limit})
         except SpotifyAPIError as e:
             if e.status != 400 or limit <= 10:
                 raise
-            page = await self.get(path, {"limit": 10})
+            page = await self.get(path, {**(params or {}), "limit": 10})
+        yielded = 0
         for _ in range(MAX_PAGES):
             for item in page.get("items") or []:
                 if item:
                     yield item
+                    yielded += 1
+                    if max_items is not None and yielded >= max_items:
+                        return
             next_url = page.get("next")
             if not next_url:
                 return

@@ -1,6 +1,6 @@
 # Mood Radio — back end
 
-FastAPI. Phase 2: Spotify login and the station list (`/api/sources`).
+FastAPI. Spotify login, the station list, and the radio queue that feeds the browser's Spotify player.
 
 ## One-time Spotify setup (app owner)
 
@@ -41,7 +41,21 @@ Tests (no Spotify account needed; they use a fake Spotify): `pytest`
 | GET | `/api/me` | `{display_name, premium}` or 401. |
 | GET | `/api/token` | Short-lived access token for the Web Playback SDK (Phase 3). |
 | GET | `/api/sources` | `[{id:"library", name:"Your library", …}, …own playlists]` with cover images and track counts. |
+| POST | `/api/steer` | `{station, discovery, mood[], driver}`: the controls changed; rebuilds the queue. |
+| GET | `/api/next` | Next song `{id, uri, title, artist, album, image, duration_ms}`; 404 `empty_station` if none. |
+| POST | `/api/play` | `{device_id, uri}`: starts that one track on the browser's Web Playback SDK device. |
 | GET | `/api/health` | `{ok, spotify_configured}` |
+
+## How playback works
+
+- The browser runs Spotify's Web Playback SDK and becomes a Spotify device called **Mood Radio**.
+- We can't clear Spotify's own queue, so we keep **our own** here: the front end asks `/api/next` for a song,
+  then `/api/play` starts exactly that track on the browser device (`PUT /me/player/play` with one URI).
+  If Spotify doesn't know the device yet, playback is transferred to it first.
+- The queue comes from the selected station's tracks (the candidate pool, cached 10 minutes). Podcasts,
+  local files, removed songs and songs not available in the listener's country are skipped.
+- **Phase 3:** the queue is a shuffle of the station that avoids the last 30 songs. **Phase 4** replaces
+  `refill()` in `app/radio.py` with the LLM curator, using discovery, mood, the thumbs and the driver.
 
 ## How login works
 

@@ -278,6 +278,15 @@ button {
   text-overflow: ellipsis;
 }
 
+.vfd--alert {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ff9a8a;
+  text-shadow: 0 0 4px rgba(255, 90, 60, 0.7);
+}
+
 .status {
   display: flex;
   align-items: center;

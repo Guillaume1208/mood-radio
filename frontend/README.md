@@ -1,6 +1,7 @@
 # Mood Radio — front end
 
-React + Vite + TypeScript. The full radio UI; stations come from Spotify (Phase 2), songs are still fake until Phase 3.
+React + Vite + TypeScript. The full radio UI, playing the listener's own Spotify music in the browser
+through Spotify's Web Playback SDK (needs Spotify Premium).
 
 ## Run
 
@@ -13,6 +14,11 @@ npm run dev          # http://127.0.0.1:5173  (use 127.0.0.1, not localhost)
 ```
 
 Vite proxies `/api` and `/auth` to the back end on `127.0.0.1:8000`.
+
+**Browser:** playback needs protected-content (DRM / Widevine) support. **Microsoft Edge works out of the box.**
+In Chrome, allow "protected content" (`chrome://settings/content/protectedContent`); in Firefox, tick
+"Play DRM-controlled content". VS Code's built-in browser can't play Spotify. If the player can't start,
+the display says which of these is the problem.
 
 **No Spotify / no back end?** Click *Try it with demo data* on the start screen, or open
 `http://127.0.0.1:5173/?demo` to go straight to the fake stations and songs.
@@ -39,7 +45,10 @@ component styles in [src/styles/app.css](src/styles/app.css) only read those var
 | `src/state/session.ts` | Connect to Spotify via the back end, load stations, sign out |
 | `src/api/client.ts` | Back-end calls (`/api/me`, `/api/sources`, logout) |
 | `src/components/ConnectScreen.tsx` | Start screen: connecting, signed out, errors, demo mode |
-| `src/data/fakeData.ts` | Demo stations and the fake songs (songs replaced in Phases 3–4) |
+| `src/player/SpotifyEngine.ts` | Real playback: Web Playback SDK device, our queue, back/skip history, detecting when a song ends |
+| `src/player/FakeEngine.ts` | Demo-mode playback (fake songs, pretend clock) |
+| `src/player/steerSync.ts` | Sends control changes to `/api/steer` (debounced) |
+| `src/data/fakeData.ts` | Demo stations and songs |
 | `src/lib/useRotaryKnob.ts` | Knob drag: `atan2` angle, accumulated rotation, snap on release, arrow keys |
 | `src/lib/mood.ts` | Mood labels/colours, point → mood name + intensity |
 | `src/components/Pager.tsx` | Two stacked screens + swipe/tap grip |

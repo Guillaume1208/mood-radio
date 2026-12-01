@@ -3,9 +3,9 @@ import { HwKey } from './Hardware';
 import { Crosshair, Next, Pause, Play, Previous, ThumbDown, ThumbUp } from './Icons';
 
 export function ThumbDownKey() {
-  const { dispatch } = useRadio();
+  const { controls } = useRadio();
   return (
-    <HwKey aria-label="Less like this, try something different" onClick={() => dispatch({ type: 'thumb/down' })}>
+    <HwKey aria-label="Less like this, try something different" onClick={controls.thumbDown}>
       <ThumbDown />
     </HwKey>
   );
@@ -28,32 +28,32 @@ export function ThumbUpKey() {
 }
 
 export function BackKey() {
-  const { dispatch } = useRadio();
+  const { controls } = useRadio();
   return (
-    <HwKey aria-label="Previous song" onClick={() => dispatch({ type: 'transport/back' })}>
+    <HwKey aria-label="Previous song" onClick={controls.back}>
       <Previous />
     </HwKey>
   );
 }
 
 export function SkipKey() {
-  const { dispatch } = useRadio();
+  const { controls } = useRadio();
   return (
-    <HwKey aria-label="Skip song" onClick={() => dispatch({ type: 'transport/skip' })}>
+    <HwKey aria-label="Skip song" onClick={controls.skip}>
       <Next />
     </HwKey>
   );
 }
 
 export function PlayKey() {
-  const { state, dispatch } = useRadio();
+  const { state, controls } = useRadio();
   return (
     <HwKey
       variant="play"
       led="play"
       ledOn={state.playing}
       aria-label={state.playing ? 'Pause' : 'Play'}
-      onClick={() => dispatch({ type: 'transport/toggle' })}
+      onClick={controls.togglePlay}
     >
       {state.playing ? <Pause /> : <Play />}
     </HwKey>

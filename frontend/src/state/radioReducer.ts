@@ -1,5 +1,12 @@
-import { FAKE_STATIONS, FAKE_TRACKS } from '../data/fakeData';
+import { FAKE_STATIONS } from '../data/fakeData';
 import type { Driver, MoodPoint, Session, Skin, SpotifyUser, Station, Track, Via, View } from '../types';
+
+export interface PlayerStatus {
+  /** off = no player yet; connecting = loading the Spotify player; error = can't play at all. */
+  status: 'off' | 'connecting' | 'ready' | 'error';
+  /** Error code (see lib/playerMessages.ts) or a message from Spotify. */
+  error: string | null;
+}
 
 export interface RadioState {
   session: Session;
@@ -11,14 +18,14 @@ export interface RadioState {
   discovery: number;
   mood: MoodPoint[];
   liked: boolean;
+  // Playback, as reported by the playback engine (Spotify player or the demo player).
+  player: PlayerStatus;
   playing: boolean;
   current: Track | null;
   elapsedMs: number;
   moodSheetOpen: boolean;
   menuOpen: boolean;
   skin: Skin;
-  /** Position in the fake track list. Replaced by the back-end queue in Phase 4. */
-  fakeIndex: number;
 }
 
 export type MoodChange = 'add' | 'move' | 'remove' | 'clear';
@@ -26,6 +33,9 @@ export type MoodChange = 'add' | 'move' | 'remove' | 'clear';
 /**
  * Every user interaction is one action. Phase 5's study logger can wrap
  * `dispatch` and write each action (with `via`) as a JSON line.
+ *
+ * Transport actions (skip, back, toggle, thumb/down) record the intent; the playback
+ * engine does the actual work and reports back with player/state.
  */
 export type RadioAction =
   | { type: 'session/checking' }
@@ -45,14 +55,22 @@ export type RadioAction =
   | { type: 'transport/skip' }
   | { type: 'transport/back' }
   | { type: 'transport/toggle' }
-  | { type: 'clock/tick'; ms: number }
+  | { type: 'player/status'; status: PlayerStatus['status']; error?: string | null }
+  | { type: 'player/error'; error: string | null }
+  | { type: 'player/state'; current: Track | null; elapsedMs: number; playing: boolean }
   | { type: 'menu/open' }
   | { type: 'menu/close' }
   | { type: 'skin/set'; skin: Skin };
 
 export const DISCOVERY_STEPS = ['All familiar', 'Mostly familiar', 'Mix', 'Mostly new', 'All new'] as const;
-/** Back restarts the song instead of going back when more than this has played (like Spotify). */
-const BACK_RESTART_MS = 3000;
+
+const NO_PLAYBACK = {
+  player: { status: 'off', error: null } as PlayerStatus,
+  playing: false,
+  current: null,
+  elapsedMs: 0,
+  liked: false,
+};
 
 export function createInitialState(skin: Skin): RadioState {
   return {
@@ -63,21 +81,11 @@ export function createInitialState(skin: Skin): RadioState {
     stationIndex: 1,
     discovery: 2,
     mood: [],
-    liked: false,
-    playing: true,
-    current: FAKE_TRACKS[0],
-    elapsedMs: 0,
+    ...NO_PLAYBACK,
     moodSheetOpen: false,
     menuOpen: false,
     skin,
-    fakeIndex: 0,
   };
-}
-
-function goToTrack(state: RadioState, index: number): RadioState {
-  const n = FAKE_TRACKS.length;
-  const i = ((index % n) + n) % n;
-  return { ...state, fakeIndex: i, current: FAKE_TRACKS[i], elapsedMs: 0, liked: false };
 }
 
 export function radioReducer(state: RadioState, action: RadioAction): RadioState {
@@ -88,17 +96,18 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
     case 'session/signedIn':
       return {
         ...state,
+        ...NO_PLAYBACK,
         session: { status: 'signed-in', user: action.user },
         stations: action.stations,
         stationIndex: 0,
         menuOpen: false,
       };
     case 'session/signedOut':
-      return { ...state, session: { status: 'signed-out', error: action.error }, menuOpen: false };
+      return { ...state, ...NO_PLAYBACK, session: { status: 'signed-out', error: action.error }, menuOpen: false };
     case 'session/failed':
       return { ...state, session: { status: 'failed', error: action.error } };
     case 'session/demo':
-      return { ...state, session: { status: 'demo' }, stations: FAKE_STATIONS, stationIndex: 1 };
+      return { ...state, ...NO_PLAYBACK, session: { status: 'demo' }, stations: FAKE_STATIONS, stationIndex: 1 };
 
     case 'view/set':
       return { ...state, view: action.view };
@@ -127,24 +136,32 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       const liked = !state.liked;
       return { ...state, liked, driver: liked ? 'user' : state.driver };
     }
-    // 👎 = skip + steer away + try a new direction.
+    // 👎 = skip + steer away + try a new direction (the engine does the skip).
     case 'thumb/down':
-      return { ...goToTrack(state, state.fakeIndex + 1), driver: 'user' };
+      return { ...state, driver: 'user' };
 
-    // Plain transport sends no steering signal.
+    // Plain transport sends no steering signal; the engine reports the result.
     case 'transport/skip':
-      return goToTrack(state, state.fakeIndex + 1);
     case 'transport/back':
-      if (state.elapsedMs > BACK_RESTART_MS) return { ...state, elapsedMs: 0 };
-      return goToTrack(state, state.fakeIndex - 1);
     case 'transport/toggle':
-      return { ...state, playing: !state.playing };
+      return state;
 
-    case 'clock/tick': {
-      if (!state.playing || !state.current) return state;
-      const elapsedMs = state.elapsedMs + action.ms;
-      if (elapsedMs >= state.current.durationMs) return goToTrack(state, state.fakeIndex + 1);
-      return { ...state, elapsedMs };
+    case 'player/status':
+      return { ...state, player: { status: action.status, error: action.error ?? null } };
+    case 'player/error':
+      return { ...state, player: { ...state.player, error: action.error } };
+    case 'player/state': {
+      const changed = action.current?.uri !== state.current?.uri;
+      if (!changed && action.elapsedMs === state.elapsedMs && action.playing === state.playing) return state;
+      return {
+        ...state,
+        current: action.current,
+        elapsedMs: action.elapsedMs,
+        playing: action.playing,
+        // A new song starts un-liked, and a song that plays clears an old error.
+        liked: changed ? false : state.liked,
+        player: changed ? { ...state.player, error: null } : state.player,
+      };
     }
 
     case 'menu/open':

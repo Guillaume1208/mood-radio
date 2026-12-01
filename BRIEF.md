@@ -195,6 +195,7 @@ Inspired by early-2000s media-player skins, translucent plastic gadgets, chrome 
 - The user's **own playlists** and their contents via `GET /playlists/{id}/items`. In that response the track is at `items[].item`.
 - **Liked songs** (`/me/tracks`) and **recently played**; here the track is at `items[].track`.
 - **Playback control** and the **Web Playback SDK** (browser player; needs Premium).
+  - The browser must have **protected-content playback (DRM / Widevine)** turned on, or the player fails with "Failed to initialize player". Microsoft Edge works out of the box; in Chrome allow "protected content"; VS Code's built-in browser can't play. (Found Dec 2026.)
 
 **Blocked or missing (don't build on these):**
 - Recommendations, audio features, related artists, browse/featured, and batch endpoints.
@@ -204,6 +205,7 @@ Inspired by early-2000s media-player skins, translucent plastic gadgets, chrome 
 
 **Scopes:**
 - `user-read-private`
+- `user-read-email`: not used by our code, but the Web Playback SDK rejects tokens without it (found Dec 2026). We never store the email.
 - `user-library-read`
 - `playlist-read-private`
 - `user-read-recently-played`

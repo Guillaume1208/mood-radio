@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from .sessions import SessionStore, SpotifySession
-from .spotify import SpotifyAPIError, SpotifyAuthError, SpotifyClient, UserAPI, apply_token
+from .spotify import SpotifyAPIError, SpotifyAuthError, SpotifyClient, UserAPI, apply_token, missing_scopes
 
 SESSION_COOKIE = "mr_session"
 STATE_COOKIE = "mr_oauth_state"
@@ -92,7 +92,10 @@ async def callback(
 
 @router.post("/auth/logout", status_code=204)
 def logout(request: Request) -> Response:
-    _store(request).delete(request.cookies.get(SESSION_COOKIE))
+    sid = request.cookies.get(SESSION_COOKIE)
+    _store(request).delete(sid)
+    if sid:
+        request.app.state.radio.pop(sid, None)
     response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE)
     return response
@@ -102,12 +105,18 @@ class MeOut(BaseModel):
     display_name: str
     # None when Spotify didn't report the account type.
     premium: bool | None
+    # Permissions this login lacks; the front end asks the listener to connect again.
+    missing_scopes: list[str]
 
 
 @router.get("/api/me")
 def me(user: UserAPI = Depends(current_user)) -> MeOut:
     product = user.session.product
-    return MeOut(display_name=user.session.display_name, premium=(product == "premium") if product else None)
+    return MeOut(
+        display_name=user.session.display_name,
+        premium=(product == "premium") if product else None,
+        missing_scopes=missing_scopes(user.session),
+    )
 
 
 class TokenOut(BaseModel):

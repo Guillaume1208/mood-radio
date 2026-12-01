@@ -1,9 +1,19 @@
 import { createContext, useContext, type Dispatch } from 'react';
 import type { RadioAction, RadioState } from './radioReducer';
 
+/** Transport controls: each records the action and drives the playback engine. */
+export interface Controls {
+  togglePlay(): void;
+  skip(): void;
+  back(): void;
+  /** 👎: skip and steer away. */
+  thumbDown(): void;
+}
+
 export interface RadioContextValue {
   state: RadioState;
   dispatch: Dispatch<RadioAction>;
+  controls: Controls;
 }
 
 export const RadioContext = createContext<RadioContextValue | null>(null);

@@ -26,6 +26,11 @@ export async function connectSpotify(dispatch: Dispatch<RadioAction>, authError:
   dispatch({ type: 'session/checking' });
   try {
     const me = await api.me();
+    if (me.missing_scopes.length) {
+      // Logged in, but without a permission we now need: logging in again asks for it.
+      dispatch({ type: 'session/signedOut', error: 'needs_reconnect' });
+      return;
+    }
     const sources = await api.sources();
     dispatch({
       type: 'session/signedIn',

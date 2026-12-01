@@ -11,6 +11,9 @@ REPO_DIR = BACKEND_DIR.parent
 
 SCOPES = (
     "user-read-private",
+    # The Web Playback SDK refuses tokens without this one (Spotify's SDK examples always
+    # request "streaming user-read-email user-read-private"). We never store the email.
+    "user-read-email",
     "user-library-read",
     "playlist-read-private",
     "user-read-recently-played",

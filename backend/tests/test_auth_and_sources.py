@@ -1,117 +1,14 @@
 """End-to-end tests of login, token refresh and /api/sources against a fake Spotify."""
 
-import base64
 import time
 from urllib.parse import parse_qs, urlparse
 
-import httpx
-import pytest
+from fakes import FRONTEND, LIBRARY, REDIRECT, FakeSpotify, log_in, make_client
 from fastapi.testclient import TestClient
 
 from app.auth import SESSION_COOKIE, STATE_COOKIE
 from app.config import SCOPES, Settings
-from app.main import create_app
 from app.sessions import SessionStore
-
-FRONTEND = "http://127.0.0.1:5173"
-REDIRECT = "http://127.0.0.1:8000/callback"
-PL = "https://api.spotify.com/v1/me/playlists"
-
-
-def playlist(pid: str, owner: str, images=None, total_key="items", total=10):
-    return {"id": pid, "name": f"Playlist {pid}", "owner": {"id": owner}, "images": images, total_key: {"total": total}}
-
-
-class FakeSpotify:
-    """Just enough of accounts.spotify.com and api.spotify.com for these tests."""
-
-    def __init__(self) -> None:
-        self.valid_tokens: set[str] = set()
-        self.issued = 0
-        self.refreshes = 0
-        self.refresh_ok = True
-        self.profile_status = 200
-        self.max_playlist_limit = 50
-        self.requests: list[httpx.Request] = []
-
-    def issue(self, with_refresh: bool) -> httpx.Response:
-        self.issued += 1
-        token = f"at-{self.issued}"
-        self.valid_tokens.add(token)
-        body = {"access_token": token, "token_type": "Bearer", "expires_in": 3600}
-        if with_refresh:
-            body["refresh_token"] = "rt-1"
-        return httpx.Response(200, json=body)
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        url = request.url
-        if url.host == "accounts.spotify.com" and url.path == "/api/token":
-            assert request.headers["Authorization"] == "Basic " + base64.b64encode(b"cid:secret").decode()
-            form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
-            if form["grant_type"] == "authorization_code":
-                if form["code"] != "good-code" or form["redirect_uri"] != REDIRECT:
-                    return httpx.Response(400, json={"error": "invalid_grant"})
-                return self.issue(with_refresh=True)
-            if form["grant_type"] == "refresh_token":
-                self.refreshes += 1
-                if not self.refresh_ok or form["refresh_token"] != "rt-1":
-                    return httpx.Response(400, json={"error": "invalid_grant"})
-                return self.issue(with_refresh=False)
-
-        assert url.host == "api.spotify.com"
-        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
-        if token not in self.valid_tokens:
-            return httpx.Response(401, json={"error": {"status": 401, "message": "The access token expired"}})
-        if url.path == "/v1/me":
-            if self.profile_status != 200:
-                return httpx.Response(self.profile_status, json={"error": {"status": 403, "message": "User not registered"}})
-            return httpx.Response(200, json={"id": "me", "display_name": "Test Listener", "product": "premium"})
-        if url.path == "/v1/me/tracks":
-            return httpx.Response(200, json={"total": 42, "items": [], "next": None})
-        if url.path == "/v1/me/playlists":
-            if int(url.params.get("limit", "20")) > self.max_playlist_limit:
-                return httpx.Response(400, json={"error": {"status": 400, "message": "Invalid limit"}})
-            if url.params.get("offset") == "4":
-                page2 = [playlist("D", "me", images=[{"url": "https://img/D-custom", "width": None, "height": None}], total_key="tracks", total=7)]
-                return httpx.Response(200, json={"items": page2, "next": None})
-            page1 = [
-                playlist("A", "me", images=[
-                    {"url": "https://img/A-640", "width": 640, "height": 640},
-                    {"url": "https://img/A-300", "width": 300, "height": 300},
-                    {"url": "https://img/A-60", "width": 60, "height": 60},
-                ]),
-                playlist("B", "someone-else"),
-                None,
-                playlist("C", "me", images=[]),
-            ]
-            # Like Spotify, the next-page link keeps the requested page size.
-            return httpx.Response(200, json={"items": page1, "next": f"{PL}?offset=4&limit={url.params['limit']}"})
-        return httpx.Response(404, json={"error": {"status": 404, "message": "not found"}})
-
-
-@pytest.fixture
-def fake() -> FakeSpotify:
-    return FakeSpotify()
-
-
-def make_client(fake: FakeSpotify, **settings_overrides) -> TestClient:
-    settings_overrides.setdefault("session_file", None)
-    settings = Settings(client_id="cid", client_secret="secret", **settings_overrides)
-    app = create_app(settings, store=SessionStore(settings.session_file), transport=httpx.MockTransport(fake.handler))
-    return TestClient(app, base_url="http://127.0.0.1:8000", follow_redirects=False)
-
-
-@pytest.fixture
-def client(fake: FakeSpotify):
-    with make_client(fake) as c:
-        yield c
-
-
-def log_in(client: TestClient, code: str = "good-code") -> httpx.Response:
-    start = client.get("/auth/login")
-    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
-    return client.get("/callback", params={"code": code, "state": state})
 
 
 def test_login_redirects_to_spotify_with_scopes_and_state(client: TestClient) -> None:
@@ -136,12 +33,12 @@ def test_full_login_then_me_and_sources(client: TestClient, fake: FakeSpotify) -
     assert SESSION_COOKIE in client.cookies
     assert "at-1" not in r.headers.get("set-cookie", "")  # tokens never go to the browser
 
-    assert client.get("/api/me").json() == {"display_name": "Test Listener", "premium": True}
+    assert client.get("/api/me").json() == {"display_name": "Test Listener", "premium": True, "missing_scopes": []}
 
     sources = client.get("/api/sources").json()
     assert [s["id"] for s in sources] == ["library", "A", "C", "D"]  # B is not ours; None skipped
     library, a, c, d = sources
-    assert library == {"id": "library", "name": "Your library", "kind": "library", "image": None, "total": 42}
+    assert library == {"id": "library", "name": "Your library", "kind": "library", "image": None, "total": len(LIBRARY)}
     assert a["image"] == "https://img/A-300"  # smallest that's still >= 100 px
     assert a["total"] == 10
     assert c["image"] is None
@@ -229,3 +126,31 @@ def test_sessions_persist_to_disk(tmp_path, fake: FakeSpotify) -> None:
         sid = c.cookies[SESSION_COOKIE]
     reloaded = SessionStore(path)
     assert reloaded.get(sid).display_name == "Test Listener"
+
+
+def test_login_without_a_needed_scope_asks_to_reconnect(client: TestClient, fake: FakeSpotify) -> None:
+    # e.g. the listener's earlier consent didn't include the email permission the player needs
+    fake.granted_scope = " ".join(s for s in SCOPES if s != "user-read-email")
+    log_in(client)
+    assert client.get("/api/me").json()["missing_scopes"] == ["user-read-email"]
+
+
+def test_login_from_before_scopes_were_recorded_asks_to_reconnect(client: TestClient) -> None:
+    log_in(client)
+    client.app.state.store.get(client.cookies[SESSION_COOKIE]).scope = ""  # an older session
+    assert client.get("/api/me").json()["missing_scopes"] == list(SCOPES)
+
+
+def test_scopes_are_kept_across_refresh(client: TestClient) -> None:
+    log_in(client)
+    session = client.app.state.store.get(client.cookies[SESSION_COOKIE])
+    session.expires_at = time.time() - 1
+    client.get("/api/token")
+    assert client.get("/api/me").json()["missing_scopes"] == []
+
+
+def test_old_session_files_still_load(tmp_path) -> None:
+    # sessions.json written before the "scope" field existed
+    path = tmp_path / "sessions.json"
+    path.write_text('{"sid1": {"access_token": "a", "refresh_token": "r", "expires_at": 1, "user_id": "me"}}')
+    assert SessionStore(path).get("sid1").scope == ""

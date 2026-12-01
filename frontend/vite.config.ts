@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const BACKEND = 'http://127.0.0.1:8000'
+// Override with MOOD_RADIO_BACKEND=http://127.0.0.1:8001 to point at another back end (e.g. a test one).
+const BACKEND = process.env.MOOD_RADIO_BACKEND ?? 'http://127.0.0.1:8000'
 
 // https://vite.dev/config/
 export default defineConfig({

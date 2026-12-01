@@ -1,6 +1,8 @@
 import { cx } from '../lib/cx';
 import { formatTime } from '../lib/format';
+import { playerMessage } from '../lib/playerMessages';
 import { useRadio } from '../state/context';
+import type { PlayerStatus } from '../state/radioReducer';
 import { TrackCover } from './Covers';
 import { HostVoiceButton, Screen } from './Hardware';
 import { ChevronDown, MoreDots } from './Icons';
@@ -9,13 +11,23 @@ import { BackKey, PlayKey, SkipKey, ThumbDownKey, ThumbUpKey } from './Transport
 
 const SEGMENTS = 36;
 
+/** What the display says before the first song starts. */
+const IDLE: Record<PlayerStatus['status'], [title: string, line: string]> = {
+  off: ['—', ''],
+  connecting: ['Tuning in…', 'Connecting to Spotify'],
+  ready: ['Ready', 'Press play to tune in'],
+  error: ['No playback', ''],
+};
+
 /** Screen 1: full-screen now playing. */
 export function NowPlayingScreen({ active }: { active: boolean }) {
   const { state, dispatch } = useRadio();
-  const { current: track, elapsedMs } = state;
+  const { current: track, elapsedMs, player } = state;
   const station = state.stations[state.stationIndex];
   const duration = track?.durationMs ?? 0;
-  const lit = duration ? Math.round((elapsedMs / duration) * SEGMENTS) : 0;
+  const lit = duration ? Math.min(SEGMENTS, Math.round((elapsedMs / duration) * SEGMENTS)) : 0;
+  const [idleTitle, idleLine] = IDLE[player.status];
+  const alert = player.error ? playerMessage(player.error) : null;
 
   return (
     <section className="screen-play" inert={!active} aria-label="Now playing">
@@ -47,8 +59,14 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
           </div>
           <div className="np-song">
             <div className="np-song__text">
-              <span className="vfd vfd--title">{track?.title ?? '—'}</span>
-              <span className="vfd vfd--artist">{track?.artist ?? ''}</span>
+              <span className="vfd vfd--title">{track?.title ?? idleTitle}</span>
+              {alert ? (
+                <span className="vfd vfd--alert" role="alert">
+                  {alert}
+                </span>
+              ) : (
+                <span className="vfd vfd--artist">{track?.artist ?? idleLine}</span>
+              )}
             </div>
             <HostVoiceButton size="sm" />
           </div>
