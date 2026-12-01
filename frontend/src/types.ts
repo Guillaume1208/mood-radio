@@ -12,6 +12,25 @@ export interface Track {
   image: string | null;
   color: string;
   durationMs: number;
+  /** For the study log: picked from the station or new to the listener, and its mood point. */
+  source?: 'station' | 'new';
+  valence?: number | null;
+  arousal?: number | null;
+}
+
+/** full = all Mood Radio controls; baseline = Spotify-DJ-like (back, play/pause, skip, Surprise me). */
+export type Condition = 'full' | 'baseline';
+
+/** One study session, set up by the researcher in the ⋯ menu. */
+export interface StudySession {
+  participant: string;
+  sessionId: string;
+  condition: Condition;
+  startedAt: number;
+  /** null = no time limit */
+  durationMs: number | null;
+  endedAt: number | null;
+  endReason: 'timer' | 'researcher' | null;
 }
 
 /** A source playlist ("station"). Index 0 is always the user's library. */

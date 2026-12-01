@@ -32,6 +32,9 @@ def test_next_without_steer_plays_whole_library_without_repeats(client: TestClie
         "image": "https://img/L01-640",  # big enough for the 300 px cover on a 2x screen
         "duration_ms": 200_000,
         "year": "",
+        "source": "station",  # for the study log: from the station or new
+        "valence": None,  # no model in this test: mood unknown
+        "arousal": None,
     }
 
 

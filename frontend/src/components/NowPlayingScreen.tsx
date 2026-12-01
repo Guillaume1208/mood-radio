@@ -7,7 +7,7 @@ import { TrackCover } from './Covers';
 import { HostVoiceButton, Screen } from './Hardware';
 import { ChevronDown, MoreDots } from './Icons';
 import { StatusLine } from './StatusLine';
-import { BackKey, PlayKey, SkipKey, ThumbDownKey, ThumbUpKey } from './TransportKeys';
+import { BackKey, PlayKey, SkipKey, SurpriseKey, ThumbDownKey, ThumbUpKey } from './TransportKeys';
 
 const SEGMENTS = 36;
 
@@ -30,7 +30,11 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
   const alert = player.error ? playerMessage(player.error) : null;
 
   return (
-    <section className="screen-play" inert={!active} aria-label="Now playing">
+    <section
+      className={cx('screen-play', state.condition === 'baseline' && 'screen-play--full')}
+      inert={!active}
+      aria-label="Now playing"
+    >
       <header className="topbar">
         <button type="button" className="icon-btn" aria-label="Close">
           <ChevronDown />
@@ -91,13 +95,23 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
           </div>
         </Screen>
 
-        <div className="transport">
-          <ThumbDownKey />
-          <BackKey />
-          <PlayKey />
-          <SkipKey />
-          <ThumbUpKey />
-        </div>
+        {state.condition === 'baseline' ? (
+          // Spotify-DJ-like baseline: back, play/pause, skip and Surprise me only.
+          <div className="transport transport--baseline">
+            <BackKey />
+            <PlayKey />
+            <SkipKey />
+            <SurpriseKey />
+          </div>
+        ) : (
+          <div className="transport">
+            <ThumbDownKey />
+            <BackKey />
+            <PlayKey />
+            <SkipKey />
+            <ThumbUpKey />
+          </div>
+        )}
       </div>
     </section>
   );

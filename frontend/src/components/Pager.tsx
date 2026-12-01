@@ -69,6 +69,15 @@ export function Pager() {
     if (e.detail === 0) dispatch({ type: 'view/set', view: other, via: 'key' });
   }
 
+  // Baseline (Spotify-DJ-like): one screen, no radio panel.
+  if (state.condition === 'baseline') {
+    return (
+      <div ref={pagerRef} className="pager">
+        <NowPlayingScreen active />
+      </div>
+    );
+  }
+
   const dragStyle = drag
     ? { transform: `translateY(${clamp((view === 'play' ? 0 : -drag.travel) + drag.dy, -drag.travel, 0)}px)` }
     : undefined;

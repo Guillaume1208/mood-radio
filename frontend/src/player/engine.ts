@@ -13,6 +13,8 @@ export interface PlaybackEngine {
   next(): Promise<void> | void;
   /** Like Spotify: restart the song if more than BACK_RESTART_MS has played, else go to the previous one. */
   back(): Promise<void> | void;
+  /** Stop the music (e.g. when a study session ends). */
+  pause(): void;
 }
 
 /** Back restarts the song instead of going back when more than this has played (like Spotify). */
@@ -30,5 +32,8 @@ export function toTrack(t: TrackResponse): Track {
     image: t.image,
     color: NO_COVER_COLOR,
     durationMs: t.duration_ms,
+    source: t.source,
+    valence: t.valence,
+    arousal: t.arousal,
   };
 }

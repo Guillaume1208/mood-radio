@@ -2,6 +2,7 @@ import { ConnectScreen } from './components/ConnectScreen';
 import { MoodSheet } from './components/MoodSheet';
 import { MoreMenu } from './components/MoreMenu';
 import { Pager } from './components/Pager';
+import { StudyEndScreen } from './components/StudyEndScreen';
 import { useRadio } from './state/context';
 import { RadioProvider } from './state/RadioProvider';
 
@@ -35,6 +36,7 @@ function Shell() {
         ) : (
           <ConnectScreen />
         )}
+        <StudyEndScreen />
         <MoreMenu />
       </main>
     </div>

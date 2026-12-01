@@ -69,10 +69,47 @@ Tests (no Spotify account or Ollama needed; they use fakes): `pytest`
 | GET | `/api/token` | Short-lived access token for the Web Playback SDK (Phase 3). |
 | GET | `/api/sources` | `[{id:"library", name:"Your library", …}, …own playlists]` with cover images and track counts. |
 | POST | `/api/steer` | `{station, discovery, mood[], driver}`: the controls changed; rebuilds the queue. |
-| POST | `/api/feedback` | `{type: like\|unlike\|dislike\|skip\|back, uri}`: 👍 steers toward, 👎 away (skip/back: no signal). |
-| GET | `/api/next` | Next song `{id, uri, title, artist, album, image, duration_ms}`; 404 `empty_station` if none. |
+| POST | `/api/feedback` | `{type: like\|unlike\|dislike\|skip\|back\|surprise, uri}`: 👍 steers toward, 👎 away (skip/back: no signal; surprise: baseline's "something different"). |
+| GET | `/api/next` | Next song `{id, uri, title, artist, album, year, image, duration_ms, source: station\|new, valence, arousal}`; 404 `empty_station` if none. |
+| POST | `/api/log` | Study events `{participant, session, condition, events: [{t, elapsed_ms, type, data}]}`, appended to `logs/` (see below). No login needed. |
 | POST | `/api/play` | `{device_id, uri}`: starts that one track on the browser's Web Playback SDK device. |
 | GET | `/api/health` | `{ok, spotify_configured, ollama_running, model, model_installed, songs_labelled, songs_double_checked}` |
+
+## Study logs
+
+Each study session is written to `backend/logs/<participant>_<session>.jsonl`, one JSON object per line
+(the folder is git-ignored; don't commit or share raw logs). Every line:
+
+```json
+{"participant": "P01", "session": "20251201-153012-a1b2", "condition": "full",
+ "t": 1764603012345, "iso": "2025-12-01T15:30:12.345+00:00", "elapsed_ms": 8123,
+ "type": "station_change", "data": {"from": "library", "to": "37i9…", "from_index": 0, "to_index": 1, "via": "knob"},
+ "received": "2025-12-01T15:30:14.002+00:00"}
+```
+
+`t`/`iso` = when it happened in the browser, `elapsed_ms` = since the session started, `received` = when the
+server got it (events arrive in batches every ~3 s). Lines are in order; if in doubt, sort by `t`.
+
+| `type` | `data` |
+|---|---|
+| `session_start` / `session_resume` | condition, minutes_limit, skin, music (spotify/demo), stations, station, discovery, uri (song already loaded), viewport. `session_resume` = the page was reloaded mid-session. |
+| `session_end` | reason (`timer` / `researcher`), duration_ms |
+| `station_change` | from, to (station ids), from_index, to_index, via (`knob`/`key`/…) |
+| `discovery_change` | from, to (0 = All familiar … 4 = All new), via |
+| `mood_change` | change (`add`/`move`/`remove`/`clear`), via, points `[{x, y, valence, arousal, label, intensity}]` |
+| `mood_sheet_open` / `mood_sheet_close` | points |
+| `thumb_up` | liked (true = 👍 on, false = un-liked), uri |
+| `thumb_down`, `skip`, `back` | uri, position_ms |
+| `play_pause` | playing (after the press), uri, position_ms |
+| `surprise` | driver_before, uri |
+| `driver_change` | from, to (`host`/`user`), cause |
+| `screen_change` | from, to (`play`/`radio`), via (`swipe`/`tap`/`key`) |
+| `screen_time` | screen, ms (logged when leaving a screen, hiding the tab, and at the end) |
+| `track_start` | uri, source (`station`/`new`), valence, arousal, duration_ms, station, discovery, driver, moods |
+| `visibility` | state (`hidden`/`visible`) |
+| `menu_open` / `menu_close`, `skin_change` | – |
+
+Songs are identified only by Spotify URI (no titles, no account details).
 
 ## How playback works
 

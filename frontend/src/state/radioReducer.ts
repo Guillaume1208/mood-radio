@@ -1,5 +1,5 @@
 import { FAKE_STATIONS } from '../data/fakeData';
-import type { Driver, MoodPoint, Session, Skin, SpotifyUser, Station, Track, Via, View } from '../types';
+import type { Condition, Driver, MoodPoint, Session, Skin, SpotifyUser, Station, StudySession, Track, Via, View } from '../types';
 
 export interface PlayerStatus {
   /** off = no player yet; connecting = loading the Spotify player; error = can't play at all. */
@@ -28,6 +28,10 @@ export interface RadioState {
   moodSheetOpen: boolean;
   menuOpen: boolean;
   skin: Skin;
+  /** Which controls the listener gets (study condition). */
+  condition: Condition;
+  /** The running (or just ended) study session; null outside a study. */
+  study: StudySession | null;
 }
 
 export type MoodChange = 'add' | 'move' | 'remove' | 'clear';
@@ -63,7 +67,11 @@ export type RadioAction =
   | { type: 'player/state'; current: Track | null; elapsedMs: number; playing: boolean }
   | { type: 'menu/open' }
   | { type: 'menu/close' }
-  | { type: 'skin/set'; skin: Skin };
+  | { type: 'skin/set'; skin: Skin }
+  | { type: 'condition/set'; condition: Condition }
+  | { type: 'study/start'; session: StudySession }
+  | { type: 'study/end'; reason: 'timer' | 'researcher'; at: number }
+  | { type: 'study/clear' };
 
 export const DISCOVERY_STEPS = ['All familiar', 'Mostly familiar', 'Mix', 'Mostly new', 'All new'] as const;
 
@@ -76,19 +84,44 @@ const NO_PLAYBACK = {
   liked: false,
 };
 
-export function createInitialState(skin: Skin): RadioState {
+/** The discovery dial starts on "Mix". */
+const START_DISCOVERY = 2;
+
+/** Baseline = Spotify-DJ-like: one screen, the host always chooses, from the library. */
+function applyCondition(state: RadioState, condition: Condition): RadioState {
+  if (condition === 'full') return { ...state, condition };
+  return { ...state, condition, view: 'play', driver: 'host', moodSheetOpen: false, stationIndex: 0, liked: false };
+}
+
+/** Every participant starts from the same controls, whatever the last one left behind. */
+function freshControls(state: RadioState): RadioState {
+  return {
+    ...state,
+    view: 'play',
+    driver: 'host',
+    stationIndex: state.session.status === 'demo' ? 1 : 0,
+    discovery: START_DISCOVERY,
+    mood: [],
+    liked: false,
+    moodSheetOpen: false,
+  };
+}
+
+export function createInitialState(skin: Skin, condition: Condition = 'full'): RadioState {
   return {
     session: { status: 'checking' },
     view: 'play',
     driver: 'host',
     stations: FAKE_STATIONS,
     stationIndex: 1,
-    discovery: 2,
+    discovery: START_DISCOVERY,
     mood: [],
     ...NO_PLAYBACK,
     moodSheetOpen: false,
     menuOpen: false,
     skin,
+    condition,
+    study: null,
   };
 }
 
@@ -98,20 +131,22 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       return { ...state, session: { status: 'checking' } };
     // Real stations: "Your library" first, then the user's own playlists. Start on the library.
     case 'session/signedIn':
-      return {
+      return applyCondition({
         ...state,
         ...NO_PLAYBACK,
         session: { status: 'signed-in', user: action.user },
         stations: action.stations,
         stationIndex: 0,
         menuOpen: false,
-      };
+      }, state.condition);
     case 'session/signedOut':
       return { ...state, ...NO_PLAYBACK, session: { status: 'signed-out', error: action.error }, menuOpen: false };
     case 'session/failed':
       return { ...state, session: { status: 'failed', error: action.error } };
-    case 'session/demo':
-      return { ...state, ...NO_PLAYBACK, session: { status: 'demo' }, stations: FAKE_STATIONS, stationIndex: 1 };
+    case 'session/demo': {
+      const demo = { ...state, ...NO_PLAYBACK, session: { status: 'demo' } as Session, stations: FAKE_STATIONS, stationIndex: 1 };
+      return applyCondition(demo, state.condition);
+    }
 
     case 'view/set':
       return { ...state, view: action.view };
@@ -176,5 +211,16 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       return { ...state, menuOpen: false };
     case 'skin/set':
       return { ...state, skin: action.skin };
+
+    case 'condition/set':
+      if (state.study && !state.study.endedAt) return state; // locked while a session runs
+      return applyCondition(state, action.condition);
+    case 'study/start':
+      return applyCondition({ ...freshControls(state), study: action.session, menuOpen: false }, action.session.condition);
+    case 'study/end':
+      if (!state.study || state.study.endedAt) return state;
+      return { ...state, study: { ...state.study, endedAt: action.at, endReason: action.reason }, moodSheetOpen: false };
+    case 'study/clear':
+      return { ...state, study: null };
   }
 }

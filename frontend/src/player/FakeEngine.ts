@@ -32,6 +32,11 @@ export class FakeEngine implements PlaybackEngine {
     this.emit();
   }
 
+  pause(): void {
+    this.playing = false;
+    this.emit();
+  }
+
   next(): void {
     this.go(this.index + 1);
   }

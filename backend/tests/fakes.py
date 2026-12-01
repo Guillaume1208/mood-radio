@@ -4,6 +4,8 @@ served through httpx.MockTransport, plus helpers to build a test client and log 
 import base64
 import json
 import re
+import tempfile
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -254,6 +256,7 @@ def make_client(fake: FakeSpotify, **settings_overrides) -> TestClient:
     settings_overrides.setdefault("session_file", None)
     settings_overrides.setdefault("ollama_model", "off")
     settings_overrides.setdefault("song_labels_file", None)  # never touch the real cache
+    settings_overrides.setdefault("study_log_dir", Path(tempfile.mkdtemp(prefix="mood-radio-logs-")))
     settings = Settings(client_id="cid", client_secret="secret", **settings_overrides)
     app = create_app(settings, store=SessionStore(settings.session_file), transport=httpx.MockTransport(fake.handler))
     return TestClient(app, base_url="http://127.0.0.1:8000", follow_redirects=False)

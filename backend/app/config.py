@@ -39,6 +39,8 @@ class Settings:
     ollama_model: str = "llama3.2:3b"
     # Mood/genre labels the model gave each song, kept so each song is labelled once.
     song_labels_file: Path | None = BACKEND_DIR / ".cache" / "song_labels.json"
+    # Study logs: one JSON-lines file per session (git-ignored).
+    study_log_dir: Path = BACKEND_DIR / "logs"
 
     @property
     def spotify_configured(self) -> bool:

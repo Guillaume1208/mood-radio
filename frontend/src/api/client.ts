@@ -24,6 +24,17 @@ export interface TrackResponse {
   album: string;
   image: string | null;
   duration_ms: number;
+  source?: 'station' | 'new';
+  valence?: number | null;
+  arousal?: number | null;
+}
+
+/** A batch of study events for /api/log (one JSON-lines file per session on the back end). */
+export interface LogBatch {
+  participant: string;
+  session: string;
+  condition: 'full' | 'baseline';
+  events: Array<{ t: number; elapsed_ms: number; type: string; data: Record<string, unknown> }>;
 }
 
 /** What the listener tuned to. The back end rebuilds the queue from it. */
@@ -34,8 +45,8 @@ export interface SteerBody {
   driver: 'host' | 'user';
 }
 
-/** 👍 / 👎 steer the curator; skip and back carry no signal (sent for the study log). */
-export type FeedbackType = 'like' | 'unlike' | 'dislike' | 'skip' | 'back';
+/** 👍 / 👎 steer the curator; skip and back carry no signal; surprise = the baseline's "switch it up". */
+export type FeedbackType = 'like' | 'unlike' | 'dislike' | 'skip' | 'back' | 'surprise';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -85,6 +96,10 @@ export const api = {
   /** Start one track on the browser's player (our queue, one track at a time). */
   play: (deviceId: string, uri: string, positionMs = 0) =>
     request<void>('POST', '/api/play', { device_id: deviceId, uri, position_ms: Math.round(positionMs) }),
+  log: (batch: LogBatch) => request<void>('POST', '/api/log', batch),
+  /** For when the page is closing: the browser sends it even after the page is gone. */
+  logBeacon: (batch: LogBatch) =>
+    navigator.sendBeacon('/api/log', new Blob([JSON.stringify(batch)], { type: 'application/json' })),
 };
 
 /** Full-page navigation to Spotify's login. `switchAccount` always shows the account picker. */

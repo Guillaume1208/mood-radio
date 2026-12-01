@@ -11,7 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from . import auth, radio, sources
+from . import auth, radio, sources, study
 from .config import Settings, load_settings
 from .curator import Curator
 from .ollama import Ollama
@@ -79,6 +79,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(sources.router)
     app.include_router(radio.router)
+    app.include_router(study.router)
 
     @app.exception_handler(SpotifyAuthError)
     async def on_auth_error(_: Request, __: SpotifyAuthError) -> JSONResponse:

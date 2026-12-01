@@ -55,8 +55,17 @@ class SteerIn(BaseModel):
 
 
 class FeedbackIn(BaseModel):
-    type: Literal["like", "unlike", "dislike", "skip", "back"]
+    # surprise: the baseline's "switch it up" (new direction right away, no song needed)
+    type: Literal["like", "unlike", "dislike", "skip", "back", "surprise"]
     uri: str | None = None
+
+
+class NextOut(TrackOut):
+    """A track plus what the study log needs: where it came from and its mood point."""
+
+    source: Literal["station", "new"]
+    valence: float | None = None
+    arousal: float | None = None
 
 
 class PlayIn(BaseModel):
@@ -197,6 +206,11 @@ async def steer(body: SteerIn, request: Request, user: UserAPI = Depends(current
 @router.post("/api/feedback", status_code=204)
 async def feedback(body: FeedbackIn, request: Request, user: UserAPI = Depends(current_user)) -> Response:
     radio = _radio(request, user)
+    if body.type == "surprise":
+        radio.new_direction = True
+        radio.queue.clear()
+        start_refill(request, radio, user, replace=False, restart=True)
+        return Response(status_code=204)
     track = radio.served.get(body.uri or "")
     if track is None or body.type in ("skip", "back"):
         return Response(status_code=204)  # skip and back carry no steering signal
@@ -217,7 +231,7 @@ async def feedback(body: FeedbackIn, request: Request, user: UserAPI = Depends(c
 
 
 @router.get("/api/next")
-async def next_track(request: Request, user: UserAPI = Depends(current_user)) -> TrackOut:
+async def next_track(request: Request, user: UserAPI = Depends(current_user)) -> NextOut:
     radio = _radio(request, user)
     deadline = time.monotonic() + NEXT_WAIT_S
     while not radio.queue and time.monotonic() < deadline:
@@ -238,21 +252,27 @@ async def next_track(request: Request, user: UserAPI = Depends(current_user)) ->
         log.info("Next: curator not ready, played a station song instead")
     radio.recent.append(track)
     radio.served[track.uri] = track
-    _log_pick(request, radio, track)
+    out = _describe(request, radio, track)
     if len(radio.served) > SERVED_MAX:
         radio.served.pop(next(iter(radio.served)))
     if len(radio.queue) < REFILL_BELOW:
         start_refill(request, radio, user, replace=False, restart=False)
-    return track
+    return out
 
 
-def _log_pick(request: Request, radio: RadioSession, track: TrackOut) -> None:
-    """One line per song in the terminal, so you can see what the host did and why."""
+def _describe(request: Request, radio: RadioSession, track: TrackOut) -> NextOut:
+    """Where the song came from and its mood point; also one terminal line per song."""
     station = {t.uri for t in radio.pools.get(radio.steer.station, (0.0, []))[1]}
     mood = request.app.state.curator.profile(track).mood
-    where = "station" if track.uri in station else "NEW"
+    source = "station" if track.uri in station else "new"
     feel = f"v={mood.valence:+.2f} a={mood.arousal:+.2f}" if mood else "mood unknown"
-    log.info("Next: [%s] %s — %s (%s)", where, track.title, track.artist, feel)
+    log.info("Next: [%s] %s — %s (%s)", source.upper() if source == "new" else source, track.title, track.artist, feel)
+    return NextOut(
+        **track.model_dump(),
+        source=source,
+        valence=round(mood.valence, 3) if mood else None,
+        arousal=round(mood.arousal, 3) if mood else None,
+    )
 
 
 @router.post("/api/play", status_code=204)

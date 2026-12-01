@@ -107,6 +107,10 @@ export class SpotifyEngine implements PlaybackEngine {
     else void player.togglePlay();
   }
 
+  pause(): void {
+    if (this.expectedUri) void this.player?.pause();
+  }
+
   async next(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
