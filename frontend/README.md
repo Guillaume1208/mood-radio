@@ -1,18 +1,24 @@
 # Mood Radio — front end
 
-React + Vite + TypeScript. Phase 1: the full UI running on fake data (no Spotify, no back end yet).
+React + Vite + TypeScript. The full radio UI; stations come from Spotify (Phase 2), songs are still fake until Phase 3.
 
 ## Run
 
-Needs Node 20+.
+Needs Node 20+. Start the back end first (see [../backend/README.md](../backend/README.md)).
 
 ```bash
 cd frontend
 npm install
-npm run dev          # http://127.0.0.1:5173
+npm run dev          # http://127.0.0.1:5173  (use 127.0.0.1, not localhost)
 ```
 
-To try it on your phone over the same Wi-Fi: `npm run dev -- --host 0.0.0.0`, then open the "Network" URL it prints.
+Vite proxies `/api` and `/auth` to the back end on `127.0.0.1:8000`.
+
+**No Spotify / no back end?** Click *Try it with demo data* on the start screen, or open
+`http://127.0.0.1:5173/?demo` to go straight to the fake stations and songs.
+
+To try it on your phone over the same Wi-Fi: `npm run dev -- --host 0.0.0.0`, then open the "Network" URL it prints
+(demo data only: Spotify login needs 127.0.0.1).
 
 Other scripts: `npm run build` (type-check + production build), `npm run lint`.
 
@@ -29,8 +35,11 @@ component styles in [src/styles/app.css](src/styles/app.css) only read those var
 | Path | What |
 |---|---|
 | `src/state/radioReducer.ts` | The single store: state shape, every action, the host/steering rules |
-| `src/state/RadioProvider.tsx` | Store provider, fake playback clock, skin persistence |
-| `src/data/fakeData.ts` | 9 fake stations, 6 fake songs (replaced in Phases 2–4) |
+| `src/state/RadioProvider.tsx` | Store provider, login check on load, fake playback clock, skin persistence |
+| `src/state/session.ts` | Connect to Spotify via the back end, load stations, sign out |
+| `src/api/client.ts` | Back-end calls (`/api/me`, `/api/sources`, logout) |
+| `src/components/ConnectScreen.tsx` | Start screen: connecting, signed out, errors, demo mode |
+| `src/data/fakeData.ts` | Demo stations and the fake songs (songs replaced in Phases 3–4) |
 | `src/lib/useRotaryKnob.ts` | Knob drag: `atan2` angle, accumulated rotation, snap on release, arrow keys |
 | `src/lib/mood.ts` | Mood labels/colours, point → mood name + intensity |
 | `src/components/Pager.tsx` | Two stacked screens + swipe/tap grip |

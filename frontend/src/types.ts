@@ -32,5 +32,22 @@ export interface MoodPoint {
   y: number;
 }
 
+export interface SpotifyUser {
+  name: string;
+  /** null when Spotify didn't report the account type. Playback (Phase 3) needs Premium. */
+  premium: boolean | null;
+}
+
+/**
+ * Connection to Spotify. `error` is a short code (see ConnectScreen for the messages):
+ * back-end login errors (denied, not_registered, …), session_expired, or unreachable.
+ */
+export type Session =
+  | { status: 'checking' }
+  | { status: 'signed-out'; error: string | null }
+  | { status: 'failed'; error: string }
+  | { status: 'signed-in'; user: SpotifyUser }
+  | { status: 'demo' };
+
 /** How a control was used. Kept on actions so the Phase 5 logger can record it. */
 export type Via = 'knob' | 'tap' | 'key' | 'drag' | 'swipe';

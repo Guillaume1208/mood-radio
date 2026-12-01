@@ -115,6 +115,7 @@
   --menu-selected-bg: #8beaff;
   --menu-selected-ink: #06222c;
 
+  --error-ink: #ff9a8a;
   --focus: #8beaff;
 }
 
@@ -207,5 +208,6 @@
   --menu-selected-bg: #2b3796;
   --menu-selected-ink: #fff;
 
+  --error-ink: #b3123f;
   --focus: #0a7bff;
 }

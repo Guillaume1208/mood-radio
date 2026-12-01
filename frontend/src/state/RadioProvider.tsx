@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import type { Skin } from '../types';
 import { RadioContext } from './context';
 import { createInitialState, radioReducer } from './radioReducer';
+import { connectSpotify, readBootParams } from './session';
 
 const SKIN_KEY = 'mood-radio.skin';
 
@@ -15,13 +16,24 @@ function initialSkin(): Skin {
 
 export function RadioProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(radioReducer, undefined, () => createInitialState(initialSkin()));
+  const ready = state.session.status === 'signed-in' || state.session.status === 'demo';
+
+  // On load: `?demo` skips Spotify; otherwise check the login and fetch the stations.
+  const booted = useRef(false);
+  useEffect(() => {
+    if (booted.current) return; // StrictMode runs effects twice in dev
+    booted.current = true;
+    const { authError, demo } = readBootParams();
+    if (demo) dispatch({ type: 'session/demo' });
+    else void connectSpotify(dispatch, authError);
+  }, []);
 
   // Fake playback clock. Phase 3 replaces this with the Web Playback SDK's state.
   useEffect(() => {
-    if (!state.playing) return;
+    if (!state.playing || !ready) return;
     const id = window.setInterval(() => dispatch({ type: 'clock/tick', ms: 1000 }), 1000);
     return () => window.clearInterval(id);
-  }, [state.playing]);
+  }, [state.playing, ready]);
 
   useEffect(() => {
     document.documentElement.dataset.skin = state.skin;

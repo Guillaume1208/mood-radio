@@ -1,7 +1,8 @@
 import { FAKE_STATIONS, FAKE_TRACKS } from '../data/fakeData';
-import type { Driver, MoodPoint, Skin, Station, Track, Via, View } from '../types';
+import type { Driver, MoodPoint, Session, Skin, SpotifyUser, Station, Track, Via, View } from '../types';
 
 export interface RadioState {
+  session: Session;
   view: View;
   driver: Driver;
   stations: Station[];
@@ -27,6 +28,11 @@ export type MoodChange = 'add' | 'move' | 'remove' | 'clear';
  * `dispatch` and write each action (with `via`) as a JSON line.
  */
 export type RadioAction =
+  | { type: 'session/checking' }
+  | { type: 'session/signedIn'; user: SpotifyUser; stations: Station[] }
+  | { type: 'session/signedOut'; error: string | null }
+  | { type: 'session/failed'; error: string }
+  | { type: 'session/demo' }
   | { type: 'view/set'; view: View; via: Via }
   | { type: 'station/set'; index: number; via: Via }
   | { type: 'discovery/set'; step: number; via: Via }
@@ -50,6 +56,7 @@ const BACK_RESTART_MS = 3000;
 
 export function createInitialState(skin: Skin): RadioState {
   return {
+    session: { status: 'checking' },
     view: 'play',
     driver: 'host',
     stations: FAKE_STATIONS,
@@ -75,6 +82,24 @@ function goToTrack(state: RadioState, index: number): RadioState {
 
 export function radioReducer(state: RadioState, action: RadioAction): RadioState {
   switch (action.type) {
+    case 'session/checking':
+      return { ...state, session: { status: 'checking' } };
+    // Real stations: "Your library" first, then the user's own playlists. Start on the library.
+    case 'session/signedIn':
+      return {
+        ...state,
+        session: { status: 'signed-in', user: action.user },
+        stations: action.stations,
+        stationIndex: 0,
+        menuOpen: false,
+      };
+    case 'session/signedOut':
+      return { ...state, session: { status: 'signed-out', error: action.error }, menuOpen: false };
+    case 'session/failed':
+      return { ...state, session: { status: 'failed', error: action.error } };
+    case 'session/demo':
+      return { ...state, session: { status: 'demo' }, stations: FAKE_STATIONS, stationIndex: 1 };
+
     case 'view/set':
       return { ...state, view: action.view };
 

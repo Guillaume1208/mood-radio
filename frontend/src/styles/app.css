@@ -1206,6 +1206,24 @@ button {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   color: var(--menu-ink);
 }
+.menu__section + .menu__section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: var(--menu-border);
+}
+.menu__account {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu__note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--menu-muted);
+}
 .menu__title {
   margin: 0 0 10px;
   font-size: 10px;
@@ -1234,6 +1252,76 @@ button {
 .menu__option[aria-checked='true'] {
   background: var(--menu-selected-bg);
   color: var(--menu-selected-ink);
+}
+
+/* ---------- Connect screen (before login) ---------- */
+
+.connect {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 10px 20px 26px;
+  display: flex;
+  flex-direction: column;
+}
+.topbar--center {
+  justify-content: center;
+}
+.connect__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+.connect__error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--error-ink);
+}
+.connect__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.connect__btn {
+  width: 100%;
+  height: 56px;
+  margin-bottom: 8px;
+  color: var(--play-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+.link-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--label-color);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.status__lamp.is-blinking {
+  animation: lamp-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes lamp-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status__lamp.is-blinking {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
