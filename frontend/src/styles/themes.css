@@ -1,0 +1,213 @@
+/*
+ * Theme tokens. Components only read these variables, so a skin is just a
+ * different set of values. The skin is chosen by data-skin on <html>.
+ *   radio = black hi-fi radio (main)
+ *   y2k   = Y2K futurism (alternative)
+ */
+
+:root,
+[data-skin='radio'] {
+  /* Page + device */
+  --stage-bg: radial-gradient(120% 80% at 50% 0%, #26272c 0, #0d0e10 70%);
+  --app-bg: linear-gradient(180deg, #111215 0, #08090a 55%, #050506 100%);
+  --app-bg-color: #08090a;
+  --rails-display: block;
+  --bubbles-display: none;
+
+  /* Type */
+  --ui-font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ink: #c9cdd4;
+  --title-font: var(--ui-font);
+  --title-weight: 600;
+  --title-size: 11px;
+  --title-spacing: 0.32em;
+  --title-color: #c9cdd4;
+  --title-shadow: none;
+  --label-font: var(--ui-font);
+  --label-weight: 600;
+  --label-spacing: 0.22em;
+  --label-color: #9da3ae;
+  --hint-color: #6f737b;
+
+  /* Bezel frames + glass screens */
+  --frame-bg: linear-gradient(180deg, #2c2d31 0, #131416 22%, #08080a 100%);
+  --frame-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 #000, 0 10px 20px rgba(0, 0, 0, 0.85);
+  --frame-radius: 12px;
+  --frame-pad: 6px;
+  --glass-bg: radial-gradient(120% 90% at 50% 35%, #0b1822 0, #060b10 60%, #020304 100%);
+  --glass-shadow: inset 0 0 0 1px #000, inset 0 0 22px rgba(0, 0, 0, 0.95);
+  --glass-radius: 6px;
+
+  /* Dot-matrix display text (same in both skins) */
+  --vfd-font: Doto, VT323, ui-monospace, monospace;
+  --vfd-color: #8beaff;
+  --vfd-glow: 0 0 4px rgba(90, 210, 255, 0.85), 0 0 12px rgba(40, 160, 255, 0.4);
+  --vfd-dim: rgba(139, 234, 255, 0.14);
+  --vfd-lit-glow: 0 0 4px rgba(90, 210, 255, 0.8);
+  /* Display-style text that sits on a button or plastic (mood names, mini player) */
+  --on-button-text: var(--vfd-color);
+  --on-button-glow: var(--vfd-glow);
+
+  /* Hardware buttons */
+  --btn-bg: linear-gradient(180deg, #2b2c30 0, #17181b 55%, #0d0d0f 100%);
+  --btn-border: 1px solid #000;
+  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #000, 0 6px 10px rgba(0, 0, 0, 0.7);
+  --btn-shadow-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 0 #000, 0 2px 4px rgba(0, 0, 0, 0.7);
+  --btn-radius: 7px;
+  --btn-ink: #c9cdd4;
+  --btn-w: 54px;
+  --btn-h: 46px;
+  --play-w: 66px;
+  --play-h: 52px;
+  --play-ink: #fff;
+  --like-ink-on: #fff;
+  --surprise-radius: 7px;
+  --surprise-ink-on: #fff;
+
+  /* Status lights */
+  --led-play: #4ce38a;
+  --led-like: #8beaff;
+  --led-host: #ff5a3c;
+  --led-off: #2a2b2f;
+  --led-off-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
+
+  /* Knobs: rotating ridged edge, fixed silver ring, fixed face */
+  --knurl: repeating-conic-gradient(#0e0e10 0deg 2deg, #3a3b40 2deg 4deg);
+  --knurl-shadow: inset 0 0 0 1px #000, 0 1px 0 rgba(255, 255, 255, 0.12);
+  --knob-drop: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0, rgba(0, 0, 0, 0) 70%);
+  --silver-ring: conic-gradient(from 200deg, #5e6269, #f4f6f9 40deg, #9aa0a9 90deg, #e8ebf0 150deg, #5a5e65 200deg, #d9dce2 260deg, #7a7f87 320deg, #5e6269);
+  --knob-sheen: conic-gradient(from 20deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0.16) 35deg, rgba(255, 255, 255, 0) 80deg, rgba(255, 255, 255, 0) 180deg, rgba(255, 255, 255, 0.12) 215deg, rgba(255, 255, 255, 0) 260deg);
+  --knob-face: repeating-radial-gradient(circle at 50% 50%, #141517 0 1px, #1d1e21 1px 2px);
+  --knob-face-shadow: inset 0 0 0 1px #000, inset 0 2px 6px rgba(0, 0, 0, 0.8);
+
+  /* Discovery dial */
+  --dial-frame-bg: linear-gradient(180deg, #2c2d31 0, #131416 25%, #08080a 100%);
+  --dial-frame-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 16px rgba(0, 0, 0, 0.8);
+  --dial-frame-radius: 10px;
+  --dial-frame-pad: 5px;
+  --dial-radius: 5px;
+  --dial-bg: radial-gradient(90% 140% at 50% 50%, #1b6fa8 0, #0e3f66 55%, #08243c 100%);
+  --needle: #ff4a3a;
+
+  /* Swipe handle / mini player */
+  --handle-bg: linear-gradient(180deg, #1c1d21 0, #0e0f11 100%);
+  --handle-border: 1px solid rgba(255, 255, 255, 0.18);
+  --handle-radius: 16px;
+  --handle-shadow: 0 -10px 24px rgba(0, 0, 0, 0.7);
+  --handle-ink: #c9cdd4;
+  --handle-font: var(--ui-font);
+  --handle-weight: 600;
+  --handle-spacing: 0.26em;
+  --grip: linear-gradient(90deg, #6f737b, #e9ecf1, #6f737b);
+
+  /* Mood grid sheet */
+  --backdrop: rgba(5, 10, 40, 0.6);
+  --sheet-bg: #0c0d10;
+  --sheet-border: 1px solid #2c2d31;
+  --sheet-radius: 24px;
+  --done-ink: #0c0d10;
+
+  /* ⋯ menu */
+  --menu-bg: #16171a;
+  --menu-border: 1px solid #2c2d31;
+  --menu-ink: #e9ecf1;
+  --menu-muted: #9da3ae;
+  --menu-selected-bg: #8beaff;
+  --menu-selected-ink: #06222c;
+
+  --error-ink: #ff9a8a;
+  --focus: #8beaff;
+}
+
+[data-skin='y2k'] {
+  --stage-bg: linear-gradient(180deg, #eef2ff 0, #c9d4ff 100%);
+  --app-bg: radial-gradient(60% 40% at 15% 10%, #fff 0, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(70% 45% at 95% 55%, rgba(170, 140, 255, 0.55) 0, rgba(170, 140, 255, 0) 70%),
+    radial-gradient(80% 50% at 10% 95%, rgba(120, 200, 255, 0.65) 0, rgba(120, 200, 255, 0) 70%),
+    linear-gradient(180deg, #eef2ff 0, #c9d4ff 50%, #b4c2fa 100%);
+  --app-bg-color: #dce4ff;
+  --rails-display: none;
+  --bubbles-display: block;
+
+  --ink: #2b3796;
+  --title-font: Michroma, var(--ui-font);
+  --title-weight: 400;
+  --title-size: 12px;
+  --title-spacing: 0.22em;
+  --title-color: #1d2a8c;
+  --title-shadow: 0 1px 0 #fff;
+  --label-font: Michroma, var(--ui-font);
+  --label-weight: 400;
+  --label-spacing: 0.14em;
+  --label-color: #2e3a9c;
+  --hint-color: #4a57b8;
+
+  --frame-bg: linear-gradient(180deg, #e6ebff 0, #a9b6fa 30%, #7c8deb 70%, #6677dc 100%);
+  --frame-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.95), inset 0 -3px 6px rgba(40, 50, 160, 0.35), 0 10px 22px rgba(60, 70, 170, 0.35), 0 0 0 1px rgba(70, 80, 190, 0.55);
+  --frame-radius: 30px 30px 40px 40px / 26px 26px 44px 44px;
+  --frame-pad: 9px;
+  --glass-bg: radial-gradient(60% 50% at 75% 80%, rgba(60, 170, 255, 0.3) 0, rgba(60, 170, 255, 0) 70%),
+    radial-gradient(50% 40% at 20% 20%, rgba(150, 110, 255, 0.28) 0, rgba(150, 110, 255, 0) 70%),
+    linear-gradient(160deg, #0a1446 0, #071033 55%, #040a22 100%);
+  --glass-shadow: inset 0 0 0 2px rgba(20, 30, 110, 0.9), inset 0 4px 14px rgba(0, 0, 0, 0.7);
+  --glass-radius: 20px 20px 30px 30px / 16px 16px 34px 34px;
+
+  --on-button-text: #1d2a8c;
+  --on-button-glow: none;
+
+  --btn-bg: radial-gradient(90% 55% at 50% 12%, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #f2f5ff 0, #c3cdfa 45%, #8d9deb 100%);
+  --btn-border: 1px solid #5b69d2;
+  --btn-shadow: inset 0 -3px 5px rgba(60, 70, 190, 0.35), 0 4px 10px rgba(60, 70, 170, 0.35);
+  --btn-shadow-pressed: inset 0 -1px 3px rgba(60, 70, 190, 0.35), inset 0 2px 5px rgba(60, 70, 190, 0.3), 0 1px 4px rgba(60, 70, 170, 0.35);
+  --btn-radius: 999px;
+  --btn-ink: #2b3796;
+  --btn-w: 54px;
+  --btn-h: 54px;
+  --play-w: 68px;
+  --play-h: 68px;
+  --play-ink: #2b3796;
+  --like-ink-on: #0a7bff;
+  --surprise-radius: 32px;
+  --surprise-ink-on: #d9145b;
+
+  --led-off: #aeb8ee;
+  --led-off-shadow: inset 0 1px 1px rgba(40, 50, 150, 0.5);
+
+  --knurl: repeating-conic-gradient(#7484e6 0deg 3deg, #c7d0ff 3deg 6deg);
+  --knurl-shadow: inset 0 0 0 1px #4b58c4, 0 6px 14px rgba(60, 70, 170, 0.4);
+  --knob-drop: radial-gradient(circle, rgba(40, 50, 150, 0.45) 0, rgba(40, 50, 150, 0) 70%);
+  --knob-face: radial-gradient(circle at 34% 26%, #fff 0, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 50% 60%, #a8e4ff 0, #4d8cf5 45%, #2a3fb8 100%);
+  --knob-face-shadow: inset 0 0 0 1px #2a3796, inset 0 -6px 10px rgba(20, 30, 120, 0.45);
+
+  --dial-frame-bg: var(--frame-bg);
+  --dial-frame-shadow: var(--frame-shadow);
+  --dial-frame-radius: 26px;
+  --dial-frame-pad: 7px;
+  --dial-radius: 19px;
+
+  --handle-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(214, 222, 255, 0.92) 60%, rgba(185, 198, 255, 0.92) 100%);
+  --handle-border: 1px solid #fff;
+  --handle-radius: 28px;
+  --handle-shadow: 0 -8px 24px rgba(60, 70, 170, 0.35), inset 0 -1px 0 rgba(70, 80, 190, 0.4);
+  --handle-ink: #2b3796;
+  --handle-font: Michroma, var(--ui-font);
+  --handle-weight: 400;
+  --handle-spacing: 0.22em;
+
+  --sheet-bg: linear-gradient(180deg, #8e9df0 0, #5b6cd8 40%, #3a4ab8 100%);
+  --sheet-border: 1px solid #fff;
+  --sheet-radius: 34px;
+  --done-ink: #2b3796;
+
+  --menu-bg: linear-gradient(180deg, #fff 0, #dfe5ff 100%);
+  --menu-border: 1px solid #fff;
+  --menu-ink: #1d2a8c;
+  --menu-muted: #4a57b8;
+  --menu-selected-bg: #2b3796;
+  --menu-selected-ink: #fff;
+
+  --error-ink: #b3123f;
+  --focus: #0a7bff;
+}

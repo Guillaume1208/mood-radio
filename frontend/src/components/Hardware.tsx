@@ -1,0 +1,75 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cx } from '../lib/cx';
+
+/** A bezel frame with a glass screen inside (cover, displays). */
+export function Screen({
+  className,
+  glassClassName,
+  children,
+}: {
+  className?: string;
+  glassClassName?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cx('frame', className)}>
+      <div className={cx('glass', glassClassName)}>
+        <span className="glass__glare" aria-hidden="true" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+type LedColor = 'play' | 'like' | 'host';
+
+interface HwKeyProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'play' | 'like' | 'surprise';
+  /** Status light above the button. Without it, an empty spacer keeps the row aligned. */
+  led?: LedColor;
+  ledOn?: boolean;
+}
+
+/** A raised hardware button with an optional status light above it. */
+export function HwKey({ variant, led, ledOn = false, className, children, ...rest }: HwKeyProps) {
+  return (
+    <div className="hw-key">
+      <span className={cx('led', led ? `led--${led}` : 'led--none', ledOn && 'is-on')} aria-hidden="true" />
+      <button type="button" className={cx('hw', variant && `hw--${variant}`, className)} {...rest}>
+        {children}
+      </button>
+    </div>
+  );
+}
+
+interface KnobProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  size: 'lg' | 'sm';
+  /** Rotation of the ridged edge, in degrees. */
+  angle: number;
+  dragging: boolean;
+}
+
+/** Rotary knob: only the ridged outer edge turns; the silver ring and face stay still. */
+export function Knob({ size, angle, dragging, className, ...rest }: KnobProps) {
+  return (
+    <button type="button" className={cx('knob', `knob--${size}`, dragging && 'is-dragging', className)} {...rest}>
+      <span className="knob__drop" aria-hidden="true" />
+      <span className="knob__knurl" style={{ transform: `rotate(${angle}deg)` }} aria-hidden="true" />
+      <span className="knob__ring" aria-hidden="true" />
+      <span className="knob__face" aria-hidden="true" />
+    </button>
+  );
+}
+
+const VOICE_BARS = { sm: [6, 12, 16, 10, 5], lg: [7, 14, 19, 12, 6] };
+
+/** Host voice button. Plays a short spoken intro in Phase 6; inert for now. */
+export function HostVoiceButton({ size, className }: { size: 'sm' | 'lg'; className?: string }) {
+  return (
+    <button type="button" className={cx('voice-btn', `voice-btn--${size}`, className)} aria-label="Hear the host">
+      {VOICE_BARS[size].map((h, i) => (
+        <span key={i} className="voice-btn__bar" style={{ height: h }} aria-hidden="true" />
+      ))}
+    </button>
+  );
+}
