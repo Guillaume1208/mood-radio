@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 
 from app import radio as radio_module
 from app.auth import SESSION_COOKIE
-from app.curator import SCOUT_EXTRA, _interleave, _script_caps, blend_target, want_for
+from app.curator import SCOUT_EXTRA, _interleave, blend_target, want_for
 from app.moods import GENRE_VOCAB, MOOD_VOCAB, TAG_MOODS, estimate_mood, mood_fit, nearest_mood_words, normalize_tag
-from app.names import norm, same_song, script_of, song_key
+from app.names import norm, same_song, song_key
 from app.songtags import labels_to_tags
 from app.pool import TrackOut
 
@@ -306,29 +306,3 @@ def test_grid_words_sit_on_the_grid() -> None:
     for name, angle in (("happy", 0), ("energetic", 90), ("angry", 135), ("tense", 180), ("sad", 225), ("calm", 270)):
         assert nearest_mood_words((0.8 * math.cos(math.radians(angle)), 0.8 * math.sin(math.radians(angle))), 1) == [name]
 
-
-def test_names_in_other_alphabets_are_kept() -> None:
-    # Non-Latin names used to come out empty, so every Cyrillic song looked like the same song.
-    assert norm("Группа крови (Remastered 2019)") == "группа крови"
-    assert norm("Кино") == "кино"
-    assert song_key("Группа крови", "Кино") != song_key("Звезда по имени Солнце", "Кино")
-    assert song_key("Кукушка", "Кино") != song_key("Кукушка", "Полина Гагарина")
-    assert norm("夜に駆ける") == "夜に駆ける"
-    assert norm("Don't Stop Me Now") == "don t stop me now"
-
-
-def test_script_of_finds_the_alphabet():
-    assert script_of("Группа крови Кино") == "CYRILLIC"
-    assert script_of("Bohemian Rhapsody Queen") == "LATIN"
-    assert script_of("123 !!") == ""
-
-
-def test_new_songs_keep_the_language_mix_of_the_taste_examples():
-    def t(title, artist):
-        return TrackOut(id=title, uri=f"spotify:track:{title}", title=title, artist=artist, main_artist=artist,
-                        album="", image=None, duration_ms=1000)
-
-    examples = [t(f"Song {i}", f"Band {i}") for i in range(5)] + [t("Кукушка", "Кино")]
-    caps = _script_caps(examples, 4)
-    assert caps["CYRILLIC"] == 1  # 1 of 6 examples -> at most 1 of 4 new songs
-    assert caps["LATIN"] == 4

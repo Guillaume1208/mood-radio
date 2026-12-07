@@ -12,7 +12,6 @@ Free and local: a small model running in Ollama does two simple jobs, everything
 """
 
 import asyncio
-from collections import Counter
 import json
 import logging
 import math
@@ -23,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .moods import MOOD_VOCAB, MoodEstimate, estimate_mood, mood_fit, nearest_mood_words, tag_similarity
-from .names import clean_title, norm, same_artist, same_song, script_of, song_key
+from .names import clean_title, norm, same_artist, same_song, song_key
 from .ollama import Ollama, OllamaError
 from .pool import TrackOut, normalize_track
 from .songtags import SongTagger, labels_to_tags
@@ -60,10 +59,6 @@ Answer with JSON only: {{"songs": [{{"t": "title", "a": "main artist", "m": "the
 - Every song must fit the requested mood and match the listener's taste (taste_examples).
 - Never suggest a song from not_these, or anything by avoid_artists. Never repeat a song or an artist.
 - If new_direction is true, the listener rejected the last songs: pick a clearly different genre or era.
-- Keep about the same mix of languages as taste_examples (language_mix says what it is): mostly the
-  languages that appear most there, and other languages only as often as they appear there.
-- Write titles and artists exactly as released, in their original alphabet (e.g. "Группа крови" by "Кино",
-  not a Latin transliteration).
 Mood words: {", ".join(MOOD_VOCAB)}."""
 
 
@@ -313,7 +308,6 @@ class Curator:
         request = {
             "mood": self._describe_mood(ctx, targets),
             "count": n + SCOUT_EXTRA,
-            "language_mix": _language_mix(examples[:TASTE_EXAMPLES]),
             "taste_examples": [f"{t.title} — {t.artist}" for t in examples[:TASTE_EXAMPLES]],
             "avoid_artists": sorted(set(avoid)),
             "new_direction": ctx.new_direction,
@@ -370,18 +364,10 @@ class Curator:
         searched_at = time.monotonic()
         candidates = [c for c in scored if norm(c[2]) not in used_artists]
         resolved = await asyncio.gather(*(resolve(title, artist, tags) for _, title, artist, tags in candidates))
-        # Keep the alphabets in proportion to the taste examples: a small model told "other languages
-        # are fine" can fill a whole batch with them.
-        caps = _script_caps(examples[:TASTE_EXAMPLES], n)
-        taken: Counter[str] = Counter()
         for (_, _, artist, _), (track, tags) in zip(candidates, resolved):  # best-scoring first
             if len(found) >= n:
                 break
             if track and usable(track) and norm(artist) not in used_artists:
-                script = script_of(f"{track.title} {track.artist}")
-                if script in caps and taken[script] >= caps[script]:
-                    continue
-                taken[script] += 1
                 self.extra[track.uri] = tags
                 found.append(track)
                 used_artists.add(norm(artist))
@@ -389,27 +375,6 @@ class Curator:
         log.info("Scout: model %.1fs, Spotify search %.1fs, %d of %d suggestions usable",
                  searched_at - scout_started, time.monotonic() - searched_at, len(found), len(candidates))
         return found
-
-
-def _scripts(tracks: list[TrackOut]) -> Counter[str]:
-    return Counter(s for t in tracks if (s := script_of(f"{t.title} {t.artist}")))
-
-
-def _language_mix(examples: list[TrackOut]) -> str:
-    """For the model: "5 of 6 taste examples are in Latin script, 1 in Cyrillic script"."""
-    counts = _scripts(examples)
-    if not counts:
-        return "unknown"
-    parts = [f"{c} in {s.title()} script" for s, c in counts.most_common()]
-    return f"{sum(counts.values())} taste examples: " + ", ".join(parts)
-
-
-def _script_caps(examples: list[TrackOut], n: int) -> dict[str, int]:
-    """Most new songs allowed per alphabet, in proportion to the examples (rounded up).
-    Alphabets not among the examples get no cap (rare, and the model was told to avoid them)."""
-    counts = _scripts(examples)
-    total = sum(counts.values())
-    return {s: math.ceil(n * c / total) for s, c in counts.items()} if total else {}
 
 
 def _interleave(known: list[TrackOut], new: list[TrackOut]) -> list[TrackOut]:

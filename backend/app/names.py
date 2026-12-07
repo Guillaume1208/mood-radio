@@ -2,7 +2,6 @@
 
 import re
 import unicodedata
-from collections import Counter
 from difflib import SequenceMatcher
 
 from .pool import TrackOut
@@ -12,16 +11,13 @@ MATCH_THRESHOLD = 0.9
 
 
 def norm(text: str) -> str:
-    """Lowercase, no accents, no "(Remastered 2011)", "- Live", "feat. X", punctuation or leading "the".
-    Works for every alphabet ("Группа крови" -> "группа крови")."""
+    """Lowercase, no accents, no "(Remastered 2011)", "- Live", "feat. X", punctuation or leading "the"."""
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).lower()
     text = re.sub(r"[\(\[].*?[\)\]]", " ", text)
     text = re.sub(r"\s+[-–—]\s+.*$", " ", text)  # "- Remastered", "— Artist" (models copy our list format)
     text = re.sub(r"\b(feat|ft|featuring)\b\.?.*$", " ", text)
-    # Letters and digits of any alphabet (Cyrillic, Greek, Japanese...), not just a-z: otherwise
-    # every non-Latin name came out empty and all such songs looked like the same song.
-    text = re.sub(r"[\W_]+", " ", text)
+    text = re.sub(r"[^a-z0-9]+", " ", text)
     return re.sub(r"^the ", "", " ".join(text.split()))
 
 
@@ -59,11 +55,3 @@ def clean_title(title: str, artist: str) -> str:
     if len(parts) == 2 and similar_text(parts[1], artist):
         return parts[0].strip()
     return title.strip()
-
-
-def script_of(text: str) -> str:
-    """The alphabet most letters are in: "LATIN", "CYRILLIC", "GREEK", "HANGUL", "CJK"..., or "" if none."""
-    scripts = Counter(
-        unicodedata.name(c, "?").split(" ")[0] for c in text if c.isalpha()
-    )
-    return scripts.most_common(1)[0][0] if scripts else ""

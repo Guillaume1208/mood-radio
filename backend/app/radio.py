@@ -21,7 +21,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .auth import current_user
-from .curator import CurateContext, Curator
+from .curator import CurateContext, Curator, blend_target
+from .moods import mood_fit
 from .names import song_key
 from .pool import LIBRARY_ID, TrackOut, load_pool, normalize_track
 from .spotify import SpotifyAPIError, UserAPI
@@ -34,7 +35,11 @@ POOL_TTL_S = 10 * 60
 FAMILIAR_TTL_S = 10 * 60
 REFILL_BELOW = 2
 # How long "next song" waits for the curator before playing a station song instead.
-NEXT_WAIT_S = 15.0  # scouting new songs with a laptop model takes ~8-12 s
+FALLBACK_TOP = 5  # a slow curator's stand-in song: random among the 5 best mood fits
+# How long the next song waits for the curator. None = as long as it takes: after a Request the
+# listener hears the host, then a song that follows it, never a stand-in. (Each model call has its
+# own time limit, so the curator always finishes.)
+NEXT_WAIT_S: float | None = None
 RECENT_MAX = 30
 STEER_MEMORY = 5
 SERVED_MAX = 300
@@ -233,23 +238,24 @@ async def feedback(body: FeedbackIn, request: Request, user: UserAPI = Depends(c
 @router.get("/api/next")
 async def next_track(request: Request, user: UserAPI = Depends(current_user)) -> NextOut:
     radio = _radio(request, user)
-    deadline = time.monotonic() + NEXT_WAIT_S
+    deadline = time.monotonic() + (NEXT_WAIT_S if NEXT_WAIT_S is not None else float("inf"))
     while not radio.queue and time.monotonic() < deadline:
         task = start_refill(request, radio, user, replace=False, restart=False)
-        await asyncio.wait({task}, timeout=max(0.0, deadline - time.monotonic()))
+        left = deadline - time.monotonic()
+        await asyncio.wait({task}, timeout=None if left == float("inf") else max(0.0, left))
         if task.done() and not radio.queue and task is radio.refill_task:
             break  # the curator finished but found nothing
     if radio.queue:
         track = radio.queue.popleft()
     else:
-        # The curator is slow or failed: keep the music going with a song from the station.
+        # The curator found nothing at all: keep the music going with a station song that fits the mood.
         pool = await _pool(radio, user, radio.steer.station)
         recent = {t.uri for t in radio.recent}
         choices = [t for t in pool if t.uri not in recent] or pool
         if not choices:
             raise HTTPException(status_code=404, detail="empty_station")
-        track = random.choice(choices)
-        log.info("Next: curator not ready, played a station song instead")
+        track = _best_fallback(request, radio, choices)
+        log.info("Next: curator found nothing, played a station song instead")
     radio.recent.append(track)
     radio.served[track.uri] = track
     out = _describe(request, radio, track)
@@ -258,6 +264,17 @@ async def next_track(request: Request, user: UserAPI = Depends(current_user)) ->
     if len(radio.queue) < REFILL_BELOW:
         start_refill(request, radio, user, replace=False, restart=False)
     return out
+
+
+def _best_fallback(request: Request, radio: RadioSession, choices: list[TrackOut]) -> TrackOut:
+    """A station song that fits the requested mood (from the labels we already have), so a slow
+    curator doesn't play something off-mood right after a Request. Random among the best few."""
+    target = blend_target([m.model_dump() for m in radio.steer.mood])
+    if target is None:
+        return random.choice(choices)
+    curator = request.app.state.curator
+    ranked = sorted(choices, key=lambda t: mood_fit(curator.profile(t).mood, target), reverse=True)
+    return random.choice(ranked[:FALLBACK_TOP])
 
 
 def _describe(request: Request, radio: RadioSession, track: TrackOut) -> NextOut:
