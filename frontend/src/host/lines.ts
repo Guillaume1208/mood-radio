@@ -22,15 +22,15 @@ export const WELCOME_FULL =
   "What's good, welcome to Vibe FM. I'm your host, and I've been going through your music. " +
   "So here's the deal. I pick the songs. If you hear one you love, hit thumbs up I'll keep that energy going. " +
   "If you're not feeling it, hit thumbs down I'll take us somewhere else. " +
-  'Want to steer? Swipe up for the radio panel. The station knob sets the playlist I start from. ' +
-  'The discovery knob decides how far I drift from it. And you can tell me what mood you\'re in. ' +
+  "If you want to steer, swipe up for the radio panel. The station knob sets the playlist I start from. " +
+  "The discovery knob decides how far I drift from it. You can also tell me what mood you're in. " +
   "Set it up how you like, hit Request, and I'll handle the rest. " +
-  "Alright. Sit back, relax, Let's ride.";
+  "Sit back, relax, Let's ride.";
 
 export const WELCOME_BASELINE =
   "What's good, and welcome to Vibe FM. I'm your host, and I've been going through your music. " +
   "So here's the deal. I pick the songs, you just vibe. Not feeling one? Skip it, no hard feelings. " +
-  "Alright. Sit back, relax, Let's ride.";
+  "Sit back, relax, Let's ride.";
 
 // --- Reacting to the controls ------------------------------------------------------------------
 
