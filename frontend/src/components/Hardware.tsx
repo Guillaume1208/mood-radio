@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cx } from '../lib/cx';
 
 /** A bezel frame with a glass screen inside (cover, displays). */
@@ -47,6 +47,7 @@ interface KnobProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Rotation of the ridged edge, in degrees. */
   angle: number;
   dragging: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** Rotary knob: only the ridged outer edge turns; the silver ring and face stay still. */

@@ -11,7 +11,7 @@ const SKINS: Array<{ id: Skin; label: string }> = [
 ];
 
 const CONDITIONS: Array<{ id: Condition; label: string }> = [
-  { id: 'full', label: 'Mood Radio (all controls)' },
+  { id: 'full', label: 'VibeFM (all controls)' },
   { id: 'baseline', label: 'Baseline (DJ-like)' },
 ];
 
@@ -117,7 +117,7 @@ function StudySection() {
       <section className="menu__section">
         <p className="menu__title">Study session</p>
         <p className="menu__account">
-          {s.participant} · {s.condition === 'full' ? 'Mood Radio' : 'Baseline'}
+          {s.participant} · {s.condition === 'full' ? 'VibeFM' : 'Baseline'}
         </p>
         <p className="menu__note" aria-live="off">
           {running ? 'Running' : `Ended (${s.endReason === 'timer' ? 'time up' : 'by researcher'})`}: {formatClock(elapsed)}

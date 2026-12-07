@@ -39,7 +39,7 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
         <button type="button" className="icon-btn" aria-label="Close">
           <ChevronDown />
         </button>
-        <span className="app-title">MOOD RADIO</span>
+        <span className="app-title">VIBEFM</span>
         <button
           type="button"
           className="icon-btn icon-btn--end"

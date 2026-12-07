@@ -1,4 +1,4 @@
-# Mood Radio — front end
+# VibeFM — front end
 
 React + Vite + TypeScript. The full radio UI, playing the listener's own Spotify music in the browser
 through Spotify's Web Playback SDK (needs Spotify Premium).
@@ -33,7 +33,7 @@ Other scripts: `npm run build` (type-check + production build), `npm run lint`.
 1. Start the back end and front end, open the app in Edge and connect Spotify (or use demo data).
 2. Open **⋯ → Study session**: type the participant ID (letters, digits, `-`, `_`), pick the condition and
    the length in minutes (0 = no limit), then **Start session**.
-   - **Mood Radio (all controls)**: both screens, every control.
+   - **VibeFM (all controls)**: both screens, every control.
    - **Baseline (DJ-like)**: one screen with back, play/pause, skip and *Surprise me* only (the host always
      chooses from the library; Surprise me jumps to something different).
 3. Hand over the device. Every interaction is logged with a timestamp (see the back end README for the format).

@@ -1,8 +1,12 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { clamp } from './format';
 
 /** Ignore angle changes this close to the knob's centre, where atan2 swings wildly. */
 const DEAD_ZONE_PX = 8;
+/** Trackpad / mouse-wheel distance (px) that turns the knob one step. */
+const WHEEL_PX_PER_STEP = 80;
+/** After the scrolling (including macOS momentum) has been quiet this long, snap and commit. */
+const WHEEL_SETTLE_MS = 180;
 
 interface Options {
   /** Committed step (integer). */
@@ -11,7 +15,7 @@ interface Options {
   max: number;
   /** Degrees of rotation per step (45° for station, 40° for discovery). */
   degPerStep: number;
-  onCommit: (step: number, via: 'knob' | 'key') => void;
+  onCommit: (step: number, via: 'knob' | 'key' | 'scroll') => void;
 }
 
 /** Arrow keys move one step; Home/End jump to the ends. Returns null for other keys. */
@@ -37,10 +41,52 @@ export function keyStep(key: string, value: number, min: number, max: number): n
  * (atan2) is accumulated across frames, so you can keep turning past ±180°.
  * While dragging, `position` is a continuous value; on release it snaps to the
  * nearest step and calls onCommit if the step changed.
+ *
+ * Two-finger trackpad swipes (and mouse wheels) turn it too: attach `wheelRef`
+ * to the knob and any surface that should respond. Swiping left/up = next step.
  */
 export function useRotaryKnob({ value, min, max, degPerStep, onCommit }: Options) {
   const [live, setLive] = useState<number | null>(null);
   const drag = useRef<{ lastAngle: number; turned: number; start: number; current: number } | null>(null);
+  const wheel = useRef<{ current: number; timer: number } | null>(null);
+  // The wheel listener is attached once; it reads the latest props through this ref.
+  const latest = useRef({ value, min, max, onCommit });
+  useLayoutEffect(() => {
+    latest.current = { value, min, max, onCommit };
+  });
+  useEffect(() => () => window.clearTimeout(wheel.current?.timer), []);
+
+  /**
+   * Callback ref for anything that should turn with a two-finger swipe. React's onWheel is
+   * passive and can't stop the page from scrolling, so this listens natively.
+   */
+  const wheelRef = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (drag.current) return;
+      // Use whichever axis the fingers are mostly moving along.
+      let delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta === 0) return;
+      e.preventDefault();
+      if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 40;
+      else if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= 800;
+
+      const { value: v, min: lo, max: hi } = latest.current;
+      const w = wheel.current ?? { current: v, timer: 0 };
+      wheel.current = w;
+      w.current = clamp(w.current + delta / WHEEL_PX_PER_STEP, lo, hi);
+      setLive(w.current);
+      window.clearTimeout(w.timer);
+      w.timer = window.setTimeout(() => {
+        wheel.current = null;
+        setLive(null);
+        const step = Math.round(w.current);
+        if (step !== latest.current.value) latest.current.onCommit(step, 'scroll');
+      }, WHEEL_SETTLE_MS);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   function pointerAngle(e: PointerEvent<HTMLElement>): number | null {
     const r = e.currentTarget.getBoundingClientRect();
@@ -92,6 +138,7 @@ export function useRotaryKnob({ value, min, max, degPerStep, onCommit }: Options
     position: live ?? value,
     live,
     dragging: live !== null,
+    wheelRef,
     handlers: {
       onPointerDown,
       onPointerMove,

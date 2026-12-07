@@ -52,7 +52,7 @@ export class StudyLogger {
       try {
         await api.log(batch);
       } catch {
-        if (!api.logBeacon(batch)) console.warn(`Mood Radio: ${batch.events.length} study events could not be sent`);
+        if (!api.logBeacon(batch)) console.warn(`VibeFM: ${batch.events.length} study events could not be sent`);
       }
     }
   }
@@ -68,7 +68,7 @@ export class StudyLogger {
       // Try again next time, unless this session has ended meanwhile (then it's now or never).
       if (this.session === session) this.buffer.unshift(...events);
       else api.logBeacon(toBatch(session, events));
-      console.warn('Mood Radio: study log not sent yet, will retry', e);
+      console.warn('VibeFM: study log not sent yet, will retry', e);
     } finally {
       this.sending = false;
     }

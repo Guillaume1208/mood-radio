@@ -44,6 +44,7 @@ export function StationSection() {
           stations={stations}
           position={knob.position}
           dragging={knob.dragging}
+          wheelRef={knob.wheelRef}
           onPick={(i) => commit(i, 'tap')}
         />
       </Screen>
@@ -55,6 +56,7 @@ export function StationSection() {
             size="lg"
             angle={knob.position * DEG_PER_STATION}
             dragging={knob.dragging}
+            ref={knob.wheelRef}
             aria-label={`Station knob: grab and turn to change playlist. Now: ${station.name}, station ${selected + 1} of ${stations.length}`}
             {...knob.handlers}
           />
@@ -70,17 +72,19 @@ function StationStrip({
   stations,
   position,
   dragging,
+  wheelRef,
   onPick,
 }: {
   stations: Station[];
   /** Continuous while the knob is turning; the row follows it. */
   position: number;
   dragging: boolean;
+  wheelRef: (el: HTMLElement | null) => void;
   onPick: (index: number) => void;
 }) {
   const selected = Math.round(position);
   return (
-    <div className={cx('station-strip', dragging && 'is-dragging')}>
+    <div ref={wheelRef} className={cx('station-strip', dragging && 'is-dragging')}>
       <span className="station-strip__frame" aria-hidden="true" />
       <div className="station-strip__row" style={{ transform: `translateX(${-HALF_TILE - position * TILE_PITCH}px)` }}>
         {stations.map((s, i) => (

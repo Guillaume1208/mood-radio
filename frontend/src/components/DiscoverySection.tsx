@@ -64,6 +64,7 @@ export function DiscoverySection() {
     <div className="discovery-row">
       <div className="dial-frame">
         <div
+          ref={knob.wheelRef}
           className={cx('dial', dragging && 'is-dragging')}
           role="slider"
           tabIndex={0}
@@ -108,6 +109,7 @@ export function DiscoverySection() {
           size="sm"
           angle={position * DEG_PER_STEP}
           dragging={dragging}
+          ref={knob.wheelRef}
           aria-label={`Discovery knob: turn clockwise for newer music, anticlockwise for more familiar. Now: ${stepName}`}
           {...knob.handlers}
         />

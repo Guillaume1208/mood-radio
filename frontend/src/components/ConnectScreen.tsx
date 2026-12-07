@@ -18,8 +18,8 @@ const MESSAGES: Record<string, string> = {
   not_registered: "This Spotify account isn't on the app's tester list yet. Ask the study team to add it.",
   session_expired: 'Your Spotify login expired. Please connect again.',
   needs_reconnect:
-    'Mood Radio needs one more Spotify permission to play music. Click Connect Spotify and accept it.',
-  unreachable: "Can't reach the Mood Radio back end. Is it running on 127.0.0.1:8000?",
+    'VibeFM needs one more Spotify permission to play music. Click Connect Spotify and accept it.',
+  unreachable: "Can't reach the VibeFM back end. Is it running on 127.0.0.1:8000?",
 };
 
 /** Shown until we know who's listening: checking, signed out, or failed. */
@@ -34,7 +34,7 @@ export function ConnectScreen() {
     <section className="connect" aria-labelledby="connect-title" aria-busy={checking}>
       <header className="topbar topbar--center">
         <span className="app-title" id="connect-title">
-          MOOD RADIO
+          VIBEFM
         </span>
       </header>
 

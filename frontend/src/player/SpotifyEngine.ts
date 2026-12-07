@@ -5,7 +5,7 @@ import type { Track } from '../types';
 import { BACK_RESTART_MS, toTrack, type PlaybackEngine } from './engine';
 import { drmStatus, loadSpotifySdk, type SdkPlaybackState, type SdkPlayer, type SdkTrack } from './spotifySdk';
 
-const PLAYER_NAME = 'Mood Radio';
+const PLAYER_NAME = 'VibeFM';
 const VOLUME = 0.8;
 const POLL_MS = 1000;
 /** After asking for a song, ignore reports about other songs for this long (the old one may still report in). */
@@ -14,7 +14,7 @@ const HISTORY_MAX = 50;
 
 /**
  * Real playback through Spotify's Web Playback SDK. The browser becomes a Spotify
- * device called "Mood Radio"; the back end starts one track at a time on it
+ * device called "VibeFM"; the back end starts one track at a time on it
  * (/api/play), because we keep our own queue (/api/next) instead of Spotify's.
  */
 export class SpotifyEngine implements PlaybackEngine {
@@ -255,7 +255,7 @@ export class SpotifyEngine implements PlaybackEngine {
 
   /** Playback can't work at all. `detail` is Spotify's message, shown with ours. */
   private fail(code: string, detail?: string): void {
-    console.error(`Mood Radio player error: ${code}`, detail ?? '');
+    console.error(`VibeFM player error: ${code}`, detail ?? '');
     this.dispatch({ type: 'player/status', status: 'error', error: detail ? `${code}: ${detail}` : code });
   }
 }

@@ -54,6 +54,6 @@ export class RadioSync {
   }
 
   private enqueue(send: () => Promise<void>): void {
-    this.chain = this.chain.then(send).catch((e: unknown) => console.warn('Mood Radio: back-end update failed', e));
+    this.chain = this.chain.then(send).catch((e: unknown) => console.warn('VibeFM: back-end update failed', e));
   }
 }

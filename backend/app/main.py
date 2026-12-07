@@ -1,4 +1,4 @@
-"""Mood Radio back end.
+"""VibeFM back end.
 
 Run from backend/:  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 """
@@ -70,7 +70,7 @@ def create_app(
         await ollama_http.aclose()
         await app.state.spotify.aclose()
 
-    app = FastAPI(title="Mood Radio API", lifespan=lifespan)
+    app = FastAPI(title="VibeFM API", lifespan=lifespan)
     app.state.settings = settings
     app.state.store = store if store is not None else SessionStore(settings.session_file)
     # Per-listener radio state (queue, steer, likes, pool cache), keyed by session id. Memory only.

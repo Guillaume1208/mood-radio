@@ -18,7 +18,7 @@ export interface Track {
   arousal?: number | null;
 }
 
-/** full = all Mood Radio controls; baseline = Spotify-DJ-like (back, play/pause, skip, Surprise me). */
+/** full = all VibeFM controls; baseline = Spotify-DJ-like (back, play/pause, skip, Surprise me). */
 export type Condition = 'full' | 'baseline';
 
 /** One study session, set up by the researcher in the ⋯ menu. */
@@ -69,4 +69,4 @@ export type Session =
   | { status: 'demo' };
 
 /** How a control was used. Kept on actions so the Phase 5 logger can record it. */
-export type Via = 'knob' | 'tap' | 'key' | 'drag' | 'swipe';
+export type Via = 'knob' | 'tap' | 'key' | 'drag' | 'swipe' | 'scroll';

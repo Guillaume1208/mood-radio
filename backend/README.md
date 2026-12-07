@@ -1,4 +1,4 @@
-# Mood Radio — back end
+# VibeFM — back end
 
 FastAPI. Spotify login, the station list, the curator (the "radio host"), and the queue that feeds the
 browser's Spotify player.
@@ -113,7 +113,7 @@ Songs are identified only by Spotify URI (no titles, no account details).
 
 ## How playback works
 
-- The browser runs Spotify's Web Playback SDK and becomes a Spotify device called **Mood Radio**.
+- The browser runs Spotify's Web Playback SDK and becomes a Spotify device called **VibeFM**.
 - We can't clear Spotify's own queue, so we keep **our own** here: the front end asks `/api/next` for a song,
   then `/api/play` starts exactly that track on the browser device (`PUT /me/player/play` with one URI).
   If Spotify doesn't know the device yet, playback is transferred to it first.
