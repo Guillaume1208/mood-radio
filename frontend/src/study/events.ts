@@ -56,6 +56,8 @@ export function eventFor(action: RadioAction, prev: RadioState): [string, Record
       return ['skip', { uri, position_ms: prev.elapsedMs }];
     case 'transport/back':
       return ['back', { uri, position_ms: prev.elapsedMs }];
+    case 'transport/seek':
+      return ['seek', { uri, from_ms: prev.elapsedMs, to_ms: Math.round(action.positionMs), via: action.via }];
     case 'transport/toggle':
       return ['play_pause', { playing: !prev.playing, uri, position_ms: prev.elapsedMs }];
     case 'menu/open':

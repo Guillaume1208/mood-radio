@@ -157,6 +157,20 @@ export class SpotifyEngine implements PlaybackEngine {
     }
   }
 
+  async seek(positionMs: number): Promise<void> {
+    if (!this.player || !this.current) return;
+    const ms = Math.max(0, Math.round(positionMs));
+    // Spotify stopped holding our song (e.g. paused for a long time): start it again from there.
+    if (!this.expectedUri) {
+      await this.replay(ms);
+      return;
+    }
+    const live = await this.player.getCurrentState();
+    this.lastPositionMs = ms;
+    this.report(ms, live ? !live.paused : true);
+    await this.player.seek(ms);
+  }
+
   private async restart(): Promise<void> {
     if (!this.player || !this.current) return;
     if (!this.expectedUri) {

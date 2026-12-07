@@ -369,6 +369,61 @@ button {
   box-shadow: var(--vfd-lit-glow);
 }
 
+/* The segment bar is also the song scrubber: a taller invisible hit area makes it easy to grab. */
+.seekbar {
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 2px;
+}
+.seekbar::before {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+.seekbar:hover .segment,
+.seekbar.is-dragging .segment {
+  transform: scaleY(1.6);
+}
+.seekbar .segment {
+  transition: transform 0.12s ease;
+}
+.seekbar.is-dragging .segment {
+  transition: none;
+}
+/* The segment under the playhead lights up gradually, left to right. */
+.seekbar .segment.is-filling {
+  background: linear-gradient(90deg, var(--vfd-color) var(--fill), var(--vfd-dim) var(--fill));
+}
+/* The playhead: a glowing marker at the exact position. */
+.seekbar__head {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 11px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--vfd-color);
+  box-shadow: var(--vfd-lit-glow), 0 0 6px var(--vfd-color);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: height 0.12s ease;
+}
+.seekbar:hover .seekbar__head,
+.seekbar.is-dragging .seekbar__head {
+  height: 15px;
+}
+.seekbar.is-disabled {
+  cursor: default;
+}
+.seekbar.is-disabled .segment {
+  transform: none;
+}
+.seekbar:focus-visible {
+  outline: 2px solid var(--vfd-color);
+  outline-offset: 4px;
+}
+
 /* ---------- Hardware buttons + lights ---------- */
 
 .transport {

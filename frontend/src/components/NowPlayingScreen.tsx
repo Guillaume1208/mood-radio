@@ -1,15 +1,13 @@
 import { cx } from '../lib/cx';
-import { formatTime } from '../lib/format';
 import { playerMessage } from '../lib/playerMessages';
 import { useRadio } from '../state/context';
 import type { PlayerStatus } from '../state/radioReducer';
 import { TrackCover } from './Covers';
 import { HostVoiceButton, Screen } from './Hardware';
+import { SeekBar } from './SeekBar';
 import { ChevronDown, MoreDots } from './Icons';
 import { StatusLine } from './StatusLine';
 import { BackKey, PlayKey, SkipKey, SurpriseKey, ThumbDownKey, ThumbUpKey } from './TransportKeys';
-
-const SEGMENTS = 36;
 
 /** What the display says before the first song starts. */
 const IDLE: Record<PlayerStatus['status'], [title: string, line: string]> = {
@@ -22,10 +20,8 @@ const IDLE: Record<PlayerStatus['status'], [title: string, line: string]> = {
 /** Screen 1: full-screen now playing. */
 export function NowPlayingScreen({ active }: { active: boolean }) {
   const { state, dispatch } = useRadio();
-  const { current: track, elapsedMs, player } = state;
+  const { current: track, player } = state;
   const station = state.stations[state.stationIndex];
-  const duration = track?.durationMs ?? 0;
-  const lit = duration ? Math.min(SEGMENTS, Math.round((elapsedMs / duration) * SEGMENTS)) : 0;
   const [idleTitle, idleLine] = IDLE[player.status];
   const alert = player.error ? playerMessage(player.error) : null;
 
@@ -76,23 +72,7 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
             </div>
             <HostVoiceButton size="sm" />
           </div>
-          <div
-            className="segments"
-            role="progressbar"
-            aria-label="Song progress"
-            aria-valuemin={0}
-            aria-valuemax={Math.floor(duration / 1000)}
-            aria-valuenow={Math.floor(elapsedMs / 1000)}
-            aria-valuetext={`${formatTime(elapsedMs)} of ${formatTime(duration)}`}
-          >
-            {Array.from({ length: SEGMENTS }, (_, k) => (
-              <span key={k} className={cx('segment', k < lit && 'is-lit')} />
-            ))}
-          </div>
-          <div className="display__row">
-            <span className="vfd vfd--small">{formatTime(elapsedMs)}</span>
-            <span className="vfd vfd--small">{formatTime(duration)}</span>
-          </div>
+          <SeekBar />
         </Screen>
 
         {state.condition === 'baseline' ? (

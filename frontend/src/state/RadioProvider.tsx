@@ -127,6 +127,10 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         feedback('back');
         void engineRef.current?.back();
       },
+      seek: (positionMs, via) => {
+        logDispatch({ type: 'transport/seek', positionMs, via });
+        void engineRef.current?.seek(positionMs);
+      },
       thumbUp: () => {
         const wasLiked = stateRef.current.liked;
         logDispatch({ type: 'thumb/up' });

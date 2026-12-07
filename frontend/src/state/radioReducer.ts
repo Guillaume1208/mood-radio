@@ -61,6 +61,7 @@ export type RadioAction =
   | { type: 'transport/skip' }
   | { type: 'transport/back' }
   | { type: 'transport/toggle' }
+  | { type: 'transport/seek'; positionMs: number; via: Via }
   | { type: 'player/status'; status: PlayerStatus['status']; error?: string | null }
   | { type: 'player/error'; error: string | null }
   | { type: 'player/tuning'; tuning: boolean }
@@ -183,6 +184,7 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
     case 'transport/skip':
     case 'transport/back':
     case 'transport/toggle':
+    case 'transport/seek':
       return state;
 
     case 'player/status':

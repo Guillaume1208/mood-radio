@@ -6,8 +6,8 @@ import { formatClock, PARTICIPANT_PATTERN, setupFromUrl } from '../study/setup';
 import type { Condition, Skin } from '../types';
 
 const SKINS: Array<{ id: Skin; label: string }> = [
-  { id: 'radio', label: 'Black radio' },
-  { id: 'y2k', label: 'Y2K' },
+  { id: 'radio', label: 'Dark mode' },
+  { id: 'y2k', label: 'Light mode' },
 ];
 
 const CONDITIONS: Array<{ id: Condition; label: string }> = [
@@ -71,7 +71,7 @@ export function MoreMenu() {
 
         <section className="menu__section">
           <p className="menu__title" id="menu-skin-label">
-            Skin
+            Appearance
           </p>
           <div className="menu__options" role="radiogroup" aria-labelledby="menu-skin-label">
             {SKINS.map((s) => (

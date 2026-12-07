@@ -15,6 +15,8 @@ export interface PlaybackEngine {
   back(): Promise<void> | void;
   /** Stop the music (e.g. when a study session ends). */
   pause(): void;
+  /** Jump to a point in the current song (the progress bar). */
+  seek(positionMs: number): Promise<void> | void;
 }
 
 /** Back restarts the song instead of going back when more than this has played (like Spotify). */

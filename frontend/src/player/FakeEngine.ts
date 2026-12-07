@@ -50,6 +50,11 @@ export class FakeEngine implements PlaybackEngine {
     }
   }
 
+  seek(positionMs: number): void {
+    this.elapsedMs = Math.max(0, Math.min(positionMs, FAKE_TRACKS[this.index].durationMs - 1));
+    this.emit();
+  }
+
   private go(index: number): void {
     const n = FAKE_TRACKS.length;
     this.index = ((index % n) + n) % n;

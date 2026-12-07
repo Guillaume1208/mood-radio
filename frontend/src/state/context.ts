@@ -1,5 +1,5 @@
 import { createContext, useContext, type Dispatch } from 'react';
-import type { Condition } from '../types';
+import type { Condition, Via } from '../types';
 import type { RadioAction, RadioState } from './radioReducer';
 
 /** Transport controls: each records the action and drives the playback engine. */
@@ -7,6 +7,8 @@ export interface Controls {
   togglePlay(): void;
   skip(): void;
   back(): void;
+  /** Jump to a point in the current song (dragging or clicking the progress bar). */
+  seek(positionMs: number, via: Via): void;
   /** 👍 (toggle): steer toward songs like this one. */
   thumbUp(): void;
   /** 👎: skip and steer away. */
