@@ -7,7 +7,7 @@ import { HostVoiceButton, Screen } from './Hardware';
 import { SeekBar } from './SeekBar';
 import { ChevronDown, MoreDots } from './Icons';
 import { StatusLine } from './StatusLine';
-import { BackKey, PlayKey, SkipKey, SurpriseKey, ThumbDownKey, ThumbUpKey } from './TransportKeys';
+import { BackKey, PlayKey, SkipKey, ThumbDownKey, ThumbUpKey } from './TransportKeys';
 
 /** What the display says before the first song starts. */
 const IDLE: Record<PlayerStatus['status'], [title: string, line: string]> = {
@@ -76,12 +76,11 @@ export function NowPlayingScreen({ active }: { active: boolean }) {
         </Screen>
 
         {state.condition === 'baseline' ? (
-          // Spotify-DJ-like baseline: back, play/pause, skip and Surprise me only.
+          // Spotify-DJ-like baseline: back, play/pause and skip only.
           <div className="transport transport--baseline">
             <BackKey />
             <PlayKey />
             <SkipKey />
-            <SurpriseKey />
           </div>
         ) : (
           <div className="transport">

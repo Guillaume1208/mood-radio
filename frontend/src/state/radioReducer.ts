@@ -55,7 +55,6 @@ export type RadioAction =
   | { type: 'mood/set'; points: MoodPoint[]; change: MoodChange; via: Via }
   | { type: 'moodSheet/open' }
   | { type: 'moodSheet/close' }
-  | { type: 'host/surprise' }
   | { type: 'thumb/up' }
   | { type: 'thumb/down' }
   | { type: 'transport/skip' }
@@ -166,10 +165,6 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       return { ...state, moodSheetOpen: true };
     case 'moodSheet/close':
       return { ...state, moodSheetOpen: false };
-
-    // Surprise me hands control back to the host.
-    case 'host/surprise':
-      return { ...state, driver: 'host', moodSheetOpen: false };
 
     // 👍 is a toggle; liking steers, un-liking leaves the driver as it was.
     case 'thumb/up': {

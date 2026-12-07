@@ -61,8 +61,6 @@
   --play-h: 52px;
   --play-ink: #fff;
   --like-ink-on: #fff;
-  --surprise-radius: 7px;
-  --surprise-ink-on: #fff;
 
   /* Status lights */
   --led-play: #4ce38a;
@@ -168,8 +166,6 @@
   --play-h: 68px;
   --play-ink: #2b3796;
   --like-ink-on: #0a7bff;
-  --surprise-radius: 32px;
-  --surprise-ink-on: #d9145b;
 
   --led-off: #aeb8ee;
   --led-off-shadow: inset 0 1px 1px rgba(40, 50, 150, 0.5);

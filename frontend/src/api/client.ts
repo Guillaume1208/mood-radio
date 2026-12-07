@@ -45,8 +45,8 @@ export interface SteerBody {
   driver: 'host' | 'user';
 }
 
-/** 👍 / 👎 steer the curator; skip and back carry no signal; surprise = the baseline's "switch it up". */
-export type FeedbackType = 'like' | 'unlike' | 'dislike' | 'skip' | 'back' | 'surprise';
+/** 👍 / 👎 steer the curator; skip and back carry no signal. */
+export type FeedbackType = 'like' | 'unlike' | 'dislike' | 'skip' | 'back';
 
 export class ApiError extends Error {
   readonly status: number;

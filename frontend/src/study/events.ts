@@ -46,8 +46,6 @@ export function eventFor(action: RadioAction, prev: RadioState): [string, Record
       return ['mood_sheet_open', { points: prev.mood.length }];
     case 'moodSheet/close':
       return ['mood_sheet_close', { points: prev.mood.length }];
-    case 'host/surprise':
-      return ['surprise', { driver_before: prev.driver, uri }];
     case 'thumb/up':
       return ['thumb_up', { liked: !prev.liked, uri }];
     case 'thumb/down':

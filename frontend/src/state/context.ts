@@ -13,8 +13,6 @@ export interface Controls {
   thumbUp(): void;
   /** 👎: skip and steer away. */
   thumbDown(): void;
-  /** Full controls: hand control to the host. Baseline: switch to something different right away. */
-  surprise(): void;
 }
 
 /** Researcher controls for a study session (⋯ menu). */

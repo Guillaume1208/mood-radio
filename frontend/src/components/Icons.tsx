@@ -87,17 +87,6 @@ export function Pause() {
   );
 }
 
-export function Crosshair() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" {...stroke} strokeWidth={2.2} aria-hidden="true">
-      <path d="M12 3v4" />
-      <path d="M12 17v4" />
-      <path d="M3 12h4" />
-      <path d="M17 12h4" />
-    </svg>
-  );
-}
-
 export function Home() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} stroke="#14161A" strokeWidth={2.2} aria-hidden="true">

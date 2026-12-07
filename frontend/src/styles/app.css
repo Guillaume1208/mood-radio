@@ -434,7 +434,7 @@ button {
 }
 .transport--baseline {
   align-items: flex-end;
-  gap: 16px;
+  gap: 18px;
 }
 .transport--panel {
   position: relative;
@@ -507,21 +507,6 @@ button {
 }
 .hw--like[aria-pressed='true'] {
   color: var(--like-ink-on);
-}
-.hw--surprise {
-  width: 96px;
-  height: 64px;
-  border-radius: var(--surprise-radius);
-  flex-direction: column;
-  gap: 5px;
-  font-weight: 700;
-}
-.hw--surprise[aria-pressed='true'] {
-  color: var(--surprise-ink-on);
-}
-.hw--surprise .hw__caption {
-  font-size: 9px;
-  letter-spacing: 0.16em;
 }
 
 .voice-btn {
@@ -765,8 +750,7 @@ button {
     --ring-inset: 8px;
     --face-inset: 15px;
   }
-  .hw--mood,
-  .hw--surprise {
+  .hw--mood {
     height: 56px;
   }
   .hw-key {
@@ -974,12 +958,11 @@ button {
   pointer-events: none;
 }
 
-/* Mood + Surprise me */
+/* Mood */
 
 .mood-row {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
+  justify-content: center;
 }
 
 .hw--mood {

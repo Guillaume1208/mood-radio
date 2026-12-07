@@ -141,15 +141,6 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         feedback('dislike'); // reaches the back end before the next song is asked for
         void engineRef.current?.next();
       },
-      surprise: () => {
-        const baseline = stateRef.current.condition === 'baseline';
-        logDispatch({ type: 'host/surprise' });
-        if (baseline) {
-          // Like Spotify DJ's button: switch to something different right away.
-          feedback('surprise');
-          void engineRef.current?.next();
-        }
-      },
     };
   }, [sync, logDispatch]);
 

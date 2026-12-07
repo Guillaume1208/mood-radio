@@ -1,6 +1,6 @@
 import { useRadio } from '../state/context';
 import { HwKey } from './Hardware';
-import { Crosshair, Next, Pause, Play, Previous, ThumbDown, ThumbUp } from './Icons';
+import { Next, Pause, Play, Previous, ThumbDown, ThumbUp } from './Icons';
 
 export function ThumbDownKey() {
   const { controls } = useRadio();
@@ -56,25 +56,6 @@ export function PlayKey() {
       onClick={controls.togglePlay}
     >
       {state.playing ? <Pause /> : <Play />}
-    </HwKey>
-  );
-}
-
-export function SurpriseKey() {
-  const { state, controls } = useRadio();
-  const host = state.driver === 'host';
-  const baseline = state.condition === 'baseline';
-  return (
-    <HwKey
-      variant="surprise"
-      led="host"
-      ledOn={!baseline && host}
-      aria-label={baseline ? 'Surprise me: switch to something different' : 'Surprise me: let the host choose'}
-      aria-pressed={baseline ? undefined : host}
-      onClick={controls.surprise}
-    >
-      <Crosshair />
-      <span className="hw__caption">SURPRISE</span>
     </HwKey>
   );
 }

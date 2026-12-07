@@ -11,8 +11,8 @@ const SKINS: Array<{ id: Skin; label: string }> = [
 ];
 
 const CONDITIONS: Array<{ id: Condition; label: string }> = [
-  { id: 'full', label: 'VibeFM (all controls)' },
-  { id: 'baseline', label: 'Baseline (DJ-like)' },
+  { id: 'full', label: 'VibeFM' },
+  { id: 'baseline', label: 'Baseline' },
 ];
 
 /** The ⋯ menu: study session (researcher), Spotify account, and the (hidden) skin switch. */

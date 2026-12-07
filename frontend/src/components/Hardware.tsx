@@ -24,7 +24,7 @@ export function Screen({
 type LedColor = 'play' | 'like' | 'host';
 
 interface HwKeyProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'play' | 'like' | 'surprise';
+  variant?: 'play' | 'like';
   /** Status light above the button. Without it, an empty spacer keeps the row aligned. */
   led?: LedColor;
   ledOn?: boolean;

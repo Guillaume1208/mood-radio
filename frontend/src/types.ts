@@ -18,7 +18,7 @@ export interface Track {
   arousal?: number | null;
 }
 
-/** full = all VibeFM controls; baseline = Spotify-DJ-like (back, play/pause, skip, Surprise me). */
+/** full = all VibeFM controls; baseline = Spotify-DJ-like (back, play/pause, skip). */
 export type Condition = 'full' | 'baseline';
 
 /** One study session, set up by the researcher in the ⋯ menu. */
