@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react';
 import { FAKE_TRACKS } from '../data/fakeData';
 import type { RadioAction } from '../state/radioReducer';
+import type { Track } from '../types';
 import { BACK_RESTART_MS, type PlaybackEngine } from './engine';
 
 const TICK_MS = 1000;
@@ -12,6 +13,9 @@ export class FakeEngine implements PlaybackEngine {
   private elapsedMs = 0;
   private playing = true;
   private timer: number | undefined;
+  private pausedForHost = false;
+  private announcing = false;
+  announcer: ((track: Track) => Promise<void>) | null = null;
 
   constructor(dispatch: Dispatch<RadioAction>) {
     this.dispatch = dispatch;
@@ -37,8 +41,23 @@ export class FakeEngine implements PlaybackEngine {
     this.emit();
   }
 
-  next(): void {
-    this.go(this.index + 1);
+  async next(): Promise<void> {
+    if (this.announcing) return;
+    const n = FAKE_TRACKS.length;
+    const index = (this.index + 1) % n;
+    if (this.announcer) {
+      this.announcing = true;
+      this.playing = false;
+      this.emit();
+      try {
+        await this.announcer(FAKE_TRACKS[index]);
+      } finally {
+        this.announcing = false;
+      }
+    }
+    this.pausedForHost = false;
+    this.playing = true;
+    this.go(index);
   }
 
   back(): void {
@@ -48,6 +67,25 @@ export class FakeEngine implements PlaybackEngine {
     } else {
       this.go(this.index - 1);
     }
+  }
+
+  // Demo mode has no sound to unlock.
+  unlockAudio(): void {}
+
+  hostPause(on: boolean): void {
+    if (on) {
+      if (this.playing) {
+        this.playing = false;
+        this.pausedForHost = true;
+        this.emit();
+      }
+      return;
+    }
+    if (this.pausedForHost && !this.announcing) {
+      this.playing = true;
+      this.emit();
+    }
+    this.pausedForHost = false;
   }
 
   seek(positionMs: number): void {
@@ -65,7 +103,7 @@ export class FakeEngine implements PlaybackEngine {
   private tick(): void {
     if (!this.playing) return;
     this.elapsedMs += TICK_MS;
-    if (this.elapsedMs >= FAKE_TRACKS[this.index].durationMs) this.go(this.index + 1);
+    if (this.elapsedMs >= FAKE_TRACKS[this.index].durationMs) void this.next();
     else this.emit();
   }
 

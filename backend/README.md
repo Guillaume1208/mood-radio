@@ -41,6 +41,27 @@ from its tray icon and start it again.
 `OLLAMA_MODEL=off` runs without a model: the radio still plays, but only shuffles the station (no mood, no new
 songs).
 
+## The host's voice (free, local)
+
+The radio host talks (welcome, reacting to the controls, every few songs) with **Kokoro**, a
+natural-sounding voice that runs on your computer. Nothing leaves the machine.
+
+1. It's in `requirements.txt` (`kokoro-onnx`), so `pip install -r requirements-dev.txt` installs it.
+2. Download the voice model (once, ~340 MB) into `backend/models/`:
+
+   ```bash
+   mkdir -p models && cd models
+   curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+   curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+   ```
+3. Check: http://127.0.0.1:8000/api/health shows `"host_voice": "am_michael"`.
+
+`HOST_VOICE=` in `.env` picks the voice (male: `am_michael` default, `am_puck`, `am_liam`, `am_eric`,
+`am_adam`, `am_onyx`), `HOST_VOICE_SPEED=` its pace (1.0 = normal, default 1.2). Each line is made
+once (~0.5 s per sentence) and kept in `.cache/voice/`, so repeated lines play instantly. Without the
+model files the app falls back to the browser's built-in voice. The lines themselves are in
+`frontend/src/host/lines.ts`.
+
 ## Run
 
 Needs Python 3.12.

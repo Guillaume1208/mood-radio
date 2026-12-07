@@ -17,6 +17,15 @@ export interface PlaybackEngine {
   pause(): void;
   /** Jump to a point in the current song (the progress bar). */
   seek(positionMs: number): Promise<void> | void;
+  /** Pause the music while the host talks, and carry on after (unless a new song is on its way). */
+  hostPause(on: boolean): void;
+  /**
+   * Runs just before a new song starts (skip, 👎, a request, or the last song ending): the host
+   * can introduce it while it's silent. The song starts when this resolves.
+   */
+  announcer: ((track: Track) => Promise<void>) | null;
+  /** Called inside a tap: lets browsers that block autoplay start the sound later. */
+  unlockAudio(): void;
 }
 
 /** Back restarts the song instead of going back when more than this has played (like Spotify). */

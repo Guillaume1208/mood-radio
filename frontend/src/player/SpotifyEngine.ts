@@ -34,6 +34,10 @@ export class SpotifyEngine implements PlaybackEngine {
   private busy = false;
   private destroyed = false;
   private pollTimer: number | undefined;
+  private playing = false;
+  /** The host paused the music to talk; it carries on when the host is done. */
+  private pausedForHost = false;
+  announcer: ((track: Track) => Promise<void>) | null = null;
 
   constructor(dispatch: Dispatch<RadioAction>, beforeNext: () => Promise<void>) {
     this.dispatch = dispatch;
@@ -111,6 +115,23 @@ export class SpotifyEngine implements PlaybackEngine {
     if (this.expectedUri) void this.player?.pause();
   }
 
+  unlockAudio(): void {
+    void this.player?.activateElement?.();
+  }
+
+  hostPause(on: boolean): void {
+    if (on) {
+      if (this.playing && this.expectedUri && !this.loadingSince) {
+        this.pausedForHost = true;
+        void this.player?.pause();
+      }
+      return;
+    }
+    // A new song is on its way (busy): it starts by itself, so don't bring the old one back.
+    if (this.pausedForHost && !this.busy) void this.player?.resume();
+    this.pausedForHost = false;
+  }
+
   async next(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
@@ -121,6 +142,12 @@ export class SpotifyEngine implements PlaybackEngine {
         this.dispatch({ type: 'player/tuning', tuning: true });
         await this.beforeNext();
         track = toTrack(await api.next());
+      }
+      // The host may introduce it first (the old song is paused or over by now).
+      if (this.announcer) {
+        if (this.playing && this.expectedUri) void this.player?.pause();
+        this.dispatch({ type: 'player/tuning', tuning: false });
+        await this.announcer(track);
       }
       await this.play(track, true);
     } catch (e) {
@@ -201,6 +228,7 @@ export class SpotifyEngine implements PlaybackEngine {
       if (this.history.length > HISTORY_MAX) this.history.shift();
     }
     this.current = track;
+    this.pausedForHost = false;
     this.expectedUri = track.uri;
     this.loadingSince = Date.now();
     this.lastPositionMs = positionMs;
@@ -252,6 +280,7 @@ export class SpotifyEngine implements PlaybackEngine {
   }
 
   private report(elapsedMs: number, playing: boolean): void {
+    this.playing = playing;
     this.dispatch({ type: 'player/state', current: this.current, elapsedMs, playing });
   }
 

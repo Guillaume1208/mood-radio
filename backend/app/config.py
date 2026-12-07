@@ -41,6 +41,11 @@ class Settings:
     song_labels_file: Path | None = BACKEND_DIR / ".cache" / "song_labels.json"
     # Study logs: one JSON-lines file per session (git-ignored).
     study_log_dir: Path = BACKEND_DIR / "logs"
+    # The host's voice (Kokoro, local). "off" = no voice files are made (the browser's voice is used).
+    host_voice: str = "am_echo:60+am_puck:40"
+    host_voice_speed: float = 1.2
+    voice_model_dir: Path = BACKEND_DIR / "models"
+    voice_cache_dir: Path = BACKEND_DIR / ".cache" / "voice"
 
     @property
     def spotify_configured(self) -> bool:
@@ -57,4 +62,13 @@ def load_settings() -> Settings:
         frontend_url=(os.getenv("FRONTEND_URL", "").strip() or Settings.frontend_url).rstrip("/"),
         ollama_url=(os.getenv("OLLAMA_URL", "").strip() or Settings.ollama_url).rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "").strip() or Settings.ollama_model,
+        host_voice=os.getenv("HOST_VOICE", "").strip() or Settings.host_voice,
+        host_voice_speed=_float(os.getenv("HOST_VOICE_SPEED"), Settings.host_voice_speed),
     )
+
+
+def _float(raw: str | None, default: float) -> float:
+    try:
+        return float(raw) if raw and raw.strip() else default
+    except ValueError:
+        return default

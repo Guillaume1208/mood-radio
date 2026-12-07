@@ -28,6 +28,20 @@ export function eventFor(action: RadioAction, prev: RadioState): [string, Record
           via: action.via,
         },
       ];
+    case 'steer/request': {
+      const a = prev.applied;
+      return [
+        'request',
+        {
+          station_from: a ? stationId(prev, a.stationIndex) : null,
+          station_to: stationId(prev, prev.stationIndex),
+          discovery_from: a?.discovery ?? null,
+          discovery_to: prev.discovery,
+          moods_from: a ? a.mood.map((p) => readMood(p).name) : null,
+          moods_to: prev.mood.map((p) => readMood(p).name),
+        },
+      ];
+    }
     case 'discovery/set':
       return ['discovery_change', { from: prev.discovery, to: action.step, via: action.via }];
     case 'mood/set':

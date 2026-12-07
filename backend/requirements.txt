@@ -3,3 +3,5 @@ uvicorn>=0.55
 python-dotenv>=1.2
 httpx>=0.29
 pydantic>=2.14
+# The host voice (local neural text-to-speech)
+kokoro-onnx>=0.4

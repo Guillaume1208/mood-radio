@@ -1,4 +1,5 @@
 import { ConnectScreen } from './components/ConnectScreen';
+import { IntroScreen } from './components/IntroScreen';
 import { MoodSheet } from './components/MoodSheet';
 import { MoreMenu } from './components/MoreMenu';
 import { Pager } from './components/Pager';
@@ -28,7 +29,9 @@ function Shell() {
         <span className="bubble bubble--2" aria-hidden="true" />
         <span className="bubble bubble--3" aria-hidden="true" />
 
-        {ready ? (
+        {ready && state.intro !== 'done' ? (
+          <IntroScreen />
+        ) : ready ? (
           <>
             <Pager />
             <MoodSheet />

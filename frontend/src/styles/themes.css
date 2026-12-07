@@ -115,6 +115,11 @@
 
   --error-ink: #ff9a8a;
   --focus: #8beaff;
+
+  /* The host's ring (intro screen): the display's cyan glow */
+  --host-ring: #8beaff;
+  --host-ring-dim: rgba(139, 234, 255, 0.12);
+  --host-ring-glow: 0 0 6px rgba(90, 210, 255, 0.9);
 }
 
 [data-skin='y2k'] {
@@ -206,4 +211,8 @@
 
   --error-ink: #b3123f;
   --focus: #0a7bff;
+
+  --host-ring: #2b3796;
+  --host-ring-dim: rgba(43, 55, 150, 0.14);
+  --host-ring-glow: 0 0 8px rgba(120, 150, 255, 0.95);
 }

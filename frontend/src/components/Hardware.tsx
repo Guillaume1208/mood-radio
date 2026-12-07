@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cx } from '../lib/cx';
+import { useRadio } from '../state/context';
 
 /** A bezel frame with a glass screen inside (cover, displays). */
 export function Screen({
@@ -64,10 +65,16 @@ export function Knob({ size, angle, dragging, className, ...rest }: KnobProps) {
 
 const VOICE_BARS = { sm: [6, 12, 16, 10, 5], lg: [7, 14, 19, 12, 6] };
 
-/** Host voice button. Plays a short spoken intro in Phase 6; inert for now. */
+/** Host voice button: the host says the last line again. The bars move while the host talks. */
 export function HostVoiceButton({ size, className }: { size: 'sm' | 'lg'; className?: string }) {
+  const { state, controls } = useRadio();
   return (
-    <button type="button" className={cx('voice-btn', `voice-btn--${size}`, className)} aria-label="Hear the host">
+    <button
+      type="button"
+      className={cx('voice-btn', `voice-btn--${size}`, state.hostSpeaking && 'is-speaking', className)}
+      aria-label="Hear the host again"
+      onClick={controls.replayHost}
+    >
       {VOICE_BARS[size].map((h, i) => (
         <span key={i} className="voice-btn__bar" style={{ height: h }} aria-hidden="true" />
       ))}

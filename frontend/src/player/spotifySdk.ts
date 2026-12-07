@@ -36,8 +36,10 @@ export interface SdkPlayer {
   addListener(event: 'autoplay_failed', cb: () => void): boolean;
   getCurrentState(): Promise<SdkPlaybackState | null>;
   togglePlay(): Promise<void>;
+  resume(): Promise<void>;
   pause(): Promise<void>;
   seek(positionMs: number): Promise<void>;
+  setVolume(volume: number): Promise<void>;
   /** Must be called inside a click so browsers that block autoplay allow sound. */
   activateElement?(): Promise<void>;
 }

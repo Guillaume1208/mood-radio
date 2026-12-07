@@ -11,7 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from . import auth, radio, sources, study
+from . import auth, radio, sources, study, voice
 from .config import Settings, load_settings
 from .curator import Curator
 from .ollama import Ollama
@@ -80,6 +80,10 @@ def create_app(
     app.include_router(sources.router)
     app.include_router(radio.router)
     app.include_router(study.router)
+    app.include_router(voice.router)
+    app.state.voice = voice.HostVoice(
+        settings.voice_model_dir, settings.voice_cache_dir, settings.host_voice, settings.host_voice_speed
+    )
 
     @app.exception_handler(SpotifyAuthError)
     async def on_auth_error(_: Request, __: SpotifyAuthError) -> JSONResponse:
@@ -109,6 +113,7 @@ def create_app(
             **status,
             "songs_labelled": len(app.state.tagger.labels),
             "songs_double_checked": app.state.tagger.double_checked(),
+            "host_voice": settings.host_voice if app.state.voice.enabled and app.state.voice.installed else "off",
         }
 
     @app.get("/", include_in_schema=False)

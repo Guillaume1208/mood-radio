@@ -1,6 +1,8 @@
 import { useRadio } from '../state/context';
+import { pendingChanges } from '../state/radioReducer';
 import { HwKey } from './Hardware';
-import { Next, Pause, Play, Previous, ThumbDown, ThumbUp } from './Icons';
+import { cx } from '../lib/cx';
+import { Broadcast, Next, Pause, Play, Previous, ThumbDown, ThumbUp } from './Icons';
 
 export function ThumbDownKey() {
   const { controls } = useRadio();
@@ -41,6 +43,29 @@ export function SkipKey() {
   return (
     <HwKey aria-label="Skip song" onClick={controls.skip}>
       <Next />
+    </HwKey>
+  );
+}
+
+/**
+ * Radio panel: send the new station / discovery / mood to the host. The red light blinks while
+ * there are changes the host hasn't heard yet; with nothing new, the key does nothing.
+ */
+export function RequestKey() {
+  const { state, controls } = useRadio();
+  const pending = pendingChanges(state).any;
+  return (
+    <HwKey
+      variant="play"
+      led="host"
+      ledOn={pending}
+      className={cx('hw--request', !pending && 'is-idle')}
+      aria-label={pending ? 'Request: send your new settings to the host' : 'Request: change a knob or the mood first'}
+      aria-disabled={!pending}
+      onClick={controls.request}
+    >
+      <Broadcast />
+      <span className="hw__caption">REQUEST</span>
     </HwKey>
   );
 }

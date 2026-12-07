@@ -2,9 +2,9 @@ import { DiscoverySection } from './DiscoverySection';
 import { HostVoiceButton } from './Hardware';
 import { MoodButton } from './MoodButton';
 import { StationSection } from './StationSection';
-import { BackKey, PlayKey, SkipKey } from './TransportKeys';
+import { BackKey, RequestKey, SkipKey } from './TransportKeys';
 
-/** Screen 2 below the mini player: stations, discovery, mood, transport. */
+/** Screen 2 below the mini player: stations, discovery, mood, then back · Request · skip. */
 export function RadioPanelBody({ active }: { active: boolean }) {
   return (
     <div className="radio-body" inert={!active}>
@@ -15,7 +15,7 @@ export function RadioPanelBody({ active }: { active: boolean }) {
       </div>
       <div className="transport transport--panel">
         <BackKey />
-        <PlayKey />
+        <RequestKey />
         <SkipKey />
         <HostVoiceButton size="lg" className="transport__voice" />
       </div>

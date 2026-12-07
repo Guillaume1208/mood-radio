@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import type { FeedbackType } from '../api/client';
+import type { FeedbackType, SteerBody } from '../api/client';
+import { HostDirector } from '../host/director';
+import { HostVoice } from '../host/voice';
 import { readMood } from '../lib/mood';
 import type { PlaybackEngine } from '../player/engine';
 import { FakeEngine } from '../player/FakeEngine';
@@ -8,9 +10,9 @@ import { SpotifyEngine } from '../player/SpotifyEngine';
 import { eventFor } from '../study/events';
 import { StudyLogger } from '../study/logger';
 import { newSession, setupFromUrl } from '../study/setup';
-import type { Condition, Skin, StudySession } from '../types';
+import type { Condition, Driver, MoodPoint, Skin, StudySession } from '../types';
 import { RadioContext, type Controls, type StudyControls } from './context';
-import { createInitialState, radioReducer, type RadioAction } from './radioReducer';
+import { appliedControls, createInitialState, pendingChanges, radioReducer, type RadioAction } from './radioReducer';
 import { connectSpotify, readBootParams } from './session';
 
 const SKIN_KEY = 'mood-radio.skin';
@@ -38,6 +40,18 @@ function savedSession(): StudySession | null {
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
+function steerBody(station: string, discovery: number, mood: MoodPoint[], driver: Driver): SteerBody {
+  return {
+    station,
+    discovery,
+    mood: mood.map((p) => {
+      const m = readMood(p);
+      return { label: m.name, valence: round2(m.valence), arousal: round2(m.arousal), intensity: m.intensity };
+    }),
+    driver,
+  };
+}
+
 export function RadioProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(radioReducer, undefined, () =>
     createInitialState(initialSkin(), savedSession()?.condition ?? setupFromUrl().condition),
@@ -46,6 +60,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const engineRef = useRef<PlaybackEngine | null>(null);
   const [sync] = useState(() => new RadioSync());
   const [logger] = useState(() => new StudyLogger());
+  const [voice] = useState(() => new HostVoice());
 
   // The latest state, for callbacks that are created once.
   const stateRef = useRef(state);
@@ -54,6 +69,19 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     stateRef.current = state;
     modeRef.current = mode;
   }, [state, mode]);
+
+  // The radio host: talks at the start, when the listener steers, and every few songs.
+  const [host] = useState(
+    () =>
+      new HostDirector(
+        voice,
+        stateRef,
+        engineRef,
+        (type, data) => logger.log(type, data),
+        (speaking) => dispatch({ type: 'host/speaking', speaking }),
+      ),
+  );
+  useEffect(() => () => host.destroy(), [host]);
 
   /** Every listener action goes through here: dispatched, and logged during a study session. */
   const logDispatch = useCallback(
@@ -65,8 +93,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       const event = eventFor(action, prev);
       if (event) logger.log(event[0], event[1]);
       if (next.driver !== prev.driver) logger.log('driver_change', { from: prev.driver, to: next.driver, cause: action.type });
+      host.onAction(action);
     },
-    [logger],
+    [logger, host],
   );
 
   // On load: `?demo` skips Spotify; otherwise check the login and fetch the stations.
@@ -83,6 +112,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!mode) return;
     const engine = mode === 'spotify' ? new SpotifyEngine(dispatch, sync.flush) : new FakeEngine(dispatch);
+    engine.announcer = (track) => host.announce(track);
     engineRef.current = engine;
     void engine.start();
     return () => {
@@ -90,22 +120,28 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       engineRef.current = null;
       sync.reset();
     };
-  }, [mode, sync]);
+  }, [mode, sync, host]);
 
-  // Tell the back end what the listener tuned to; the curator re-picks (debounced).
-  const stationId = state.stations[state.stationIndex]?.id ?? 'library';
+  // Tell the back end what the host should work with (the last Request); the curator re-picks.
+  const applied = appliedControls(state);
+  const stationId = state.stations[applied.stationIndex]?.id ?? 'library';
   useEffect(() => {
     if (mode !== 'spotify') return;
-    sync.schedule({
-      station: stationId,
-      discovery: state.discovery,
-      mood: state.mood.map((p) => {
-        const m = readMood(p);
-        return { label: m.name, valence: round2(m.valence), arousal: round2(m.arousal), intensity: m.intensity };
-      }),
-      driver: state.driver,
-    });
-  }, [mode, sync, stationId, state.discovery, state.mood, state.driver]);
+    sync.schedule(steerBody(stationId, applied.discovery, applied.mood, state.driver));
+  }, [mode, sync, stationId, applied.discovery, applied.mood, state.driver]);
+
+  const finishIntro = useCallback(
+    (skipped: boolean) => {
+      if (stateRef.current.intro === 'done') return;
+      dispatch({ type: 'intro/set', intro: 'done' });
+      stateRef.current = radioReducer(stateRef.current, { type: 'intro/set', intro: 'done' });
+      logger.log('intro_end', { skipped });
+      host.warmUp();
+      // The music starts when the host is done talking.
+      if (!stateRef.current.playing) engineRef.current?.togglePlay();
+    },
+    [host, logger],
+  );
 
   const controls = useMemo<Controls>(() => {
     // 👍/👎 steer the curator; skip and back are sent too (no signal, but part of the record).
@@ -141,8 +177,45 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         feedback('dislike'); // reaches the back end before the next song is asked for
         void engineRef.current?.next();
       },
+      request: () => {
+        const before = stateRef.current;
+        if (!pendingChanges(before).any) return;
+        logDispatch({ type: 'steer/request' });
+        // Send it now (not after the debounce), so the next song already follows it.
+        const s = stateRef.current;
+        if (modeRef.current === 'spotify') {
+          sync.schedule(steerBody(s.stations[s.stationIndex]?.id ?? 'library', s.discovery, s.mood, s.driver));
+        }
+        host.request(before);
+      },
+      startIntro: () => {
+        if (stateRef.current.intro !== 'waiting') return;
+        // Inside the tap: browsers only allow sound after one.
+        voice.unlock();
+        engineRef.current?.unlockAudio();
+        dispatch({ type: 'intro/set', intro: 'speaking' });
+        stateRef.current = radioReducer(stateRef.current, { type: 'intro/set', intro: 'speaking' });
+        logger.log('intro_start', { condition: stateRef.current.condition });
+        void host.welcome().then(() => finishIntro(false));
+      },
+      skipIntro: () => {
+        voice.unlock();
+        engineRef.current?.unlockAudio();
+        voice.stop();
+        finishIntro(true);
+      },
+      replayHost: () => {
+        voice.unlock();
+        host.replay();
+      },
+      hostLevel: () => voice.level(),
     };
-  }, [sync, logDispatch]);
+  }, [sync, logDispatch, voice, host, logger, finishIntro]);
+
+  // While the intro screen waits for a tap, get the welcome ready so it starts instantly.
+  useEffect(() => {
+    if (mode && state.intro === 'waiting') host.prepare();
+  }, [mode, state.intro, state.condition, host]);
 
   // --- Study session ---
 
@@ -188,14 +261,19 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'study/end', reason, at });
       window.sessionStorage.setItem(STUDY_KEY, JSON.stringify({ ...s.study, endedAt: at, endReason: reason }));
       engineRef.current?.pause();
+      voice.stop();
       void logger.end();
     },
-    [logger, logScreenTime],
+    [logger, logScreenTime, voice],
   );
 
   const study = useMemo<StudyControls>(
     () => ({
       start: (participant: string, condition: Condition, minutes: number) => {
+        // A new participant starts from silence and hears the host's welcome.
+        engineRef.current?.pause();
+        voice.stop();
+        host.reset();
         const session = newSession(participant, condition, minutes);
         dispatch({ type: 'study/start', session });
         stateRef.current = radioReducer(stateRef.current, { type: 'study/start', session });
@@ -207,7 +285,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'study/clear' });
       },
     }),
-    [beginLogging, endSession],
+    [beginLogging, endSession, voice, host],
   );
 
   // Resume a session after an accidental reload.
@@ -250,12 +328,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       valence: t.valence ?? null,
       arousal: t.arousal ?? null,
       duration_ms: t.durationMs,
-      station: s.stations[s.stationIndex]?.id ?? null,
-      discovery: s.discovery,
+      station: s.stations[appliedControls(s).stationIndex]?.id ?? null,
+      discovery: appliedControls(s).discovery,
       driver: s.driver,
-      moods: s.mood.map((p) => readMood(p).name),
+      moods: appliedControls(s).mood.map((p) => readMood(p).name),
     });
-  }, [currentUri, logger]);
+  }, [currentUri, logger, host]);
 
   // Leaving the tab (or coming back) during a session. Hiding also fires on reload/close,
   // so the time on the current screen is logged before the page goes.

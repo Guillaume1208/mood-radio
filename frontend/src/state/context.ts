@@ -9,6 +9,16 @@ export interface Controls {
   back(): void;
   /** Jump to a point in the current song (dragging or clicking the progress bar). */
   seek(positionMs: number, via: Via): void;
+  /** Radio panel: send the knobs and mood to the host (it says so, then cuts to a new song). */
+  request(): void;
+  /** Intro screen: the tap that starts the host's welcome (and unlocks sound). */
+  startIntro(): void;
+  /** Intro screen: skip the welcome and go straight to the radio. */
+  skipIntro(): void;
+  /** Voice button: the host says the last line again. */
+  replayHost(): void;
+  /** How loud the host's voice is right now, 0..1 (for the animated ring). */
+  hostLevel(): number;
   /** 👍 (toggle): steer toward songs like this one. */
   thumbUp(): void;
   /** 👎: skip and steer away. */
