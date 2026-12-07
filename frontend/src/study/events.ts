@@ -62,6 +62,8 @@ export function eventFor(action: RadioAction, prev: RadioState): [string, Record
       return ['menu_open', {}];
     case 'menu/close':
       return ['menu_close', {}];
+    case 'menu/placeholder':
+      return ['menu_placeholder', { item: action.item, uri }];
     case 'skin/set':
       return ['skin_change', { from: prev.skin, to: action.skin }];
     default:

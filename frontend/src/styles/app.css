@@ -1250,20 +1250,204 @@ button {
 .menu-backdrop {
   position: absolute;
   inset: 0;
+  background: var(--backdrop);
+  animation: menu-fade 0.25s ease;
 }
+/* A bottom sheet, like Spotify's ⋯ sheet. */
 .menu {
   position: absolute;
-  top: 52px;
-  right: 16px;
-  width: 220px;
-  max-height: calc(var(--app-h) - 68px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(var(--app-h) - 48px);
   overflow-y: auto;
-  padding: 14px;
-  border-radius: 14px;
+  overscroll-behavior: contain;
+  padding: 0 20px 20px;
+  border-radius: 20px 20px 0 0;
   background: var(--menu-bg);
-  border: var(--menu-border);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  border-top: var(--menu-border);
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
   color: var(--menu-ink);
+  animation: menu-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes menu-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes menu-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu-backdrop {
+    animation: none;
+  }
+}
+.menu__grip {
+  display: flex;
+  justify-content: center;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  padding: 10px 0 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.menu__grip .sheet-grip {
+  background: var(--menu-muted);
+  opacity: 0.6;
+}
+.menu__song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 14px;
+  border-bottom: var(--menu-border);
+}
+.menu__cover {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.menu__song-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.menu__song-title,
+.menu__song-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu__song-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.menu__song-sub {
+  font-size: 13px;
+  color: var(--menu-muted);
+}
+.menu__list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.menu__row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu__row:hover {
+  background: var(--menu-hover, rgba(127, 127, 127, 0.12));
+}
+.menu__row-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--menu-muted);
+}
+.menu__row-label {
+  min-width: 0;
+}
+.menu__badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--menu-selected-bg);
+  color: var(--menu-selected-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.menu__row-more {
+  display: flex;
+  margin-left: auto;
+  color: var(--menu-muted);
+}
+.menu__list + .menu__section {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: var(--menu-border);
+}
+.menu__segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.menu__segmented .menu__option {
+  text-align: center;
+  border-color: var(--menu-muted);
+  border-color: color-mix(in srgb, var(--menu-muted) 40%, transparent);
+}
+.menu__disclosure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--menu-muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.menu__disclosure-status {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 12px;
+}
+.menu__disclosure-chevron {
+  display: flex;
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+.menu__disclosure-chevron.is-open {
+  transform: rotate(90deg);
+}
+.menu__study {
+  padding-top: 8px;
+}
+.menu__toast {
+  position: sticky;
+  bottom: 0;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--menu-selected-bg);
+  color: var(--menu-selected-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+.menu__toast.is-on {
+  opacity: 1;
+  transform: none;
 }
 .menu__section + .menu__section {
   margin-top: 14px;

@@ -67,6 +67,8 @@ export type RadioAction =
   | { type: 'player/state'; current: Track | null; elapsedMs: number; playing: boolean }
   | { type: 'menu/open' }
   | { type: 'menu/close' }
+  /** A Spotify ⋯ option that VibeFM doesn't have yet (logged for the study). */
+  | { type: 'menu/placeholder'; item: string }
   | { type: 'skin/set'; skin: Skin }
   | { type: 'condition/set'; condition: Condition }
   | { type: 'study/start'; session: StudySession }
@@ -206,6 +208,8 @@ export function radioReducer(state: RadioState, action: RadioAction): RadioState
       return { ...state, menuOpen: true };
     case 'menu/close':
       return { ...state, menuOpen: false };
+    case 'menu/placeholder':
+      return state;
     case 'skin/set':
       return { ...state, skin: action.skin };
 

@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { goToLogin } from '../api/client';
+import { cx } from '../lib/cx';
 import { useRadio } from '../state/context';
 import { signOut } from '../state/session';
 import { formatClock, PARTICIPANT_PATTERN, setupFromUrl } from '../study/setup';
 import type { Condition, Skin } from '../types';
+import { TrackCover } from './Covers';
+import * as I from './MenuIcons';
 
 const SKINS: Array<{ id: Skin; label: string }> = [
   { id: 'radio', label: 'Dark mode' },
@@ -15,11 +18,35 @@ const CONDITIONS: Array<{ id: Condition; label: string }> = [
   { id: 'baseline', label: 'Baseline' },
 ];
 
-/** The ⋯ menu: study session (researcher), Spotify account, and the (hidden) skin switch. */
+/** Spotify's own ⋯ options. Not built yet: they show, and say so when tapped. */
+const SPOTIFY_ITEMS: Array<{ id: string; label: string; icon: ReactNode; badge?: string; more?: boolean }> = [
+  { id: 'queue', label: 'Go to Queue', icon: <I.Queue /> },
+  { id: 'jam', label: 'Start a Jam', icon: <I.Jam /> },
+  { id: 'radio', label: 'Go to radio', icon: <I.Radio /> },
+  { id: 'album', label: 'Go to album', icon: <I.Album /> },
+  { id: 'artist', label: 'Go to artist', icon: <I.Artist /> },
+  { id: 'songdna', label: 'Explore SongDNA', icon: <I.SongDna />, badge: 'Beta' },
+  { id: 'concerts', label: 'Go to artist concerts', icon: <I.Ticket /> },
+  { id: 'credits', label: 'View song credits', icon: <I.Credits /> },
+  { id: 'sleep', label: 'Sleep timer', icon: <I.Timer /> },
+  { id: 'pick_dj', label: 'Pick your DJ', icon: <I.Dj />, more: true },
+  { id: 'dj_commentary', label: 'DJ commentary', icon: <I.Commentary />, more: true },
+  { id: 'spotify_code', label: 'Show Spotify Code', icon: <I.Code />, more: true },
+];
+
+const SOON_MS = 2200;
+
+/**
+ * The ⋯ sheet, like Spotify's: the song on top, Spotify's options (placeholders for now), then
+ * VibeFM's settings: condition, appearance, account, and the study controls folded away under
+ * "Researcher" so participants don't stumble on them.
+ */
 export function MoreMenu() {
   const { state, dispatch } = useRadio();
   const open = state.menuOpen;
   const panelRef = useRef<HTMLDivElement>(null);
+  const [soon, setSoon] = useState<string | null>(null);
+  const [researcher, setResearcher] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -28,9 +55,19 @@ export function MoreMenu() {
     return () => opener?.focus({ preventScroll: true });
   }, [open]);
 
+  useEffect(() => {
+    if (!soon) return;
+    const id = window.setTimeout(() => setSoon(null), SOON_MS);
+    return () => window.clearTimeout(id);
+  }, [soon]);
+
   if (!open) return null;
-  const close = () => dispatch({ type: 'menu/close' });
-  const { session } = state;
+  const close = () => {
+    setSoon(null);
+    dispatch({ type: 'menu/close' });
+  };
+  const { session, current: track } = state;
+  const running = !!state.study && !state.study.endedAt;
 
   return (
     <div
@@ -40,40 +77,76 @@ export function MoreMenu() {
       }}
     >
       <div className="menu-backdrop" onClick={close} aria-hidden="true" />
-      <div className="menu" role="dialog" aria-modal="true" aria-label="Settings" ref={panelRef}>
-        <StudySection />
+      <div className="menu" role="dialog" aria-modal="true" aria-label="More options" ref={panelRef}>
+        <button type="button" className="menu__grip" aria-label="Close" onClick={close}>
+          <span className="sheet-grip" aria-hidden="true" />
+        </button>
 
-        {session.status === 'signed-in' && (
-          <section className="menu__section">
-            <p className="menu__title">Spotify</p>
-            <p className="menu__account">{session.user.name}</p>
-            {session.user.premium === false && <p className="menu__note">Playback needs Spotify Premium.</p>}
-            <div className="menu__options">
-              <button type="button" className="menu__option" onClick={() => goToLogin(true)}>
-                Switch account
+        <div className="menu__song">
+          <TrackCover track={track} className="menu__cover" />
+          <div className="menu__song-text">
+            <span className="menu__song-title">{track?.title ?? 'Nothing playing'}</span>
+            {track && (
+              <span className="menu__song-sub">
+                {track.artist}
+                {track.album ? ` • ${track.album}` : ''}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <ul className="menu__list">
+          {SPOTIFY_ITEMS.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="menu__row"
+                aria-describedby={soon === item.id ? 'menu-soon' : undefined}
+                onClick={() => {
+                  setSoon(item.id);
+                  dispatch({ type: 'menu/placeholder', item: item.id });
+                }}
+              >
+                <span className="menu__row-icon">{item.icon}</span>
+                <span className="menu__row-label">{item.label}</span>
+                {item.badge && <span className="menu__badge">{item.badge}</span>}
+                {item.more && (
+                  <span className="menu__row-more">
+                    <I.ChevronRight />
+                  </span>
+                )}
               </button>
-              <button type="button" className="menu__option" onClick={() => void signOut(dispatch)}>
-                Sign out
+            </li>
+          ))}
+        </ul>
+
+        <section className="menu__section">
+          <p className="menu__title" id="menu-condition-label">
+            Mode
+          </p>
+          <div className="menu__segmented" role="radiogroup" aria-labelledby="menu-condition-label">
+            {CONDITIONS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={state.condition === c.id}
+                className="menu__option"
+                disabled={running && state.condition !== c.id}
+                onClick={() => dispatch({ type: 'condition/set', condition: c.id })}
+              >
+                {c.label}
               </button>
-            </div>
-          </section>
-        )}
-        {session.status === 'demo' && (
-          <section className="menu__section">
-            <p className="menu__title">Demo data</p>
-            <div className="menu__options">
-              <button type="button" className="menu__option" onClick={() => goToLogin()}>
-                Connect Spotify
-              </button>
-            </div>
-          </section>
-        )}
+            ))}
+          </div>
+          {running && <p className="menu__note">Locked while a study session runs.</p>}
+        </section>
 
         <section className="menu__section">
           <p className="menu__title" id="menu-skin-label">
             Appearance
           </p>
-          <div className="menu__options" role="radiogroup" aria-labelledby="menu-skin-label">
+          <div className="menu__segmented" role="radiogroup" aria-labelledby="menu-skin-label">
             {SKINS.map((s) => (
               <button
                 key={s.id}
@@ -88,6 +161,58 @@ export function MoreMenu() {
             ))}
           </div>
         </section>
+
+        {session.status === 'signed-in' && (
+          <section className="menu__section">
+            <p className="menu__title">Account</p>
+            <p className="menu__account">{session.user.name}</p>
+            {session.user.premium === false && <p className="menu__note">Playback needs Spotify Premium.</p>}
+            <div className="menu__segmented">
+              <button type="button" className="menu__option" onClick={() => goToLogin(true)}>
+                Switch account
+              </button>
+              <button type="button" className="menu__option" onClick={() => void signOut(dispatch)}>
+                Sign out
+              </button>
+            </div>
+          </section>
+        )}
+        {session.status === 'demo' && (
+          <section className="menu__section">
+            <p className="menu__title">Account</p>
+            <p className="menu__note">Using demo data.</p>
+            <div className="menu__segmented">
+              <button type="button" className="menu__option" onClick={() => goToLogin()}>
+                Connect Spotify
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="menu__section">
+          <button
+            type="button"
+            className="menu__disclosure"
+            aria-expanded={researcher}
+            aria-controls="menu-researcher"
+            onClick={() => setResearcher((v) => !v)}
+          >
+            <span>Researcher</span>
+            {state.study && <span className="menu__disclosure-status">{running ? 'Session running' : 'Session ended'}</span>}
+            <span className={cx('menu__disclosure-chevron', researcher && 'is-open')}>
+              <I.ChevronRight />
+            </span>
+          </button>
+          {researcher && (
+            <div id="menu-researcher">
+              <StudySection />
+            </div>
+          )}
+        </section>
+
+        <p id="menu-soon" className={cx('menu__toast', soon && 'is-on')} role="status" aria-live="polite">
+          {soon ? `${SPOTIFY_ITEMS.find((i) => i.id === soon)?.label}: not available in VibeFM yet` : ''}
+        </p>
       </div>
     </div>
   );
@@ -95,7 +220,7 @@ export function MoreMenu() {
 
 /** Researcher controls: set up, run and end a study session. */
 function StudySection() {
-  const { state, dispatch, study } = useRadio();
+  const { state, study } = useRadio();
   const [defaults] = useState(setupFromUrl);
   const [participant, setParticipant] = useState(defaults.participant);
   const [minutes, setMinutes] = useState(String(defaults.minutes));
@@ -114,8 +239,7 @@ function StudySection() {
     const elapsed = Math.max(0, (s.endedAt ?? now) - s.startedAt);
     const limit = s.durationMs ? ` / ${formatClock(s.durationMs)}` : '';
     return (
-      <section className="menu__section">
-        <p className="menu__title">Study session</p>
+      <div className="menu__study">
         <p className="menu__account">
           {s.participant} · {s.condition === 'full' ? 'VibeFM' : 'Baseline'}
         </p>
@@ -134,7 +258,7 @@ function StudySection() {
             </button>
           )}
         </div>
-      </section>
+      </div>
     );
   }
 
@@ -143,10 +267,7 @@ function StudySection() {
   const musicReady = state.session.status === 'signed-in' || state.session.status === 'demo';
 
   return (
-    <section className="menu__section">
-      <p className="menu__title" id="menu-study-label">
-        Study session
-      </p>
+    <div className="menu__study">
       <label className="menu__field">
         <span>Participant ID</span>
         <input
@@ -159,20 +280,7 @@ function StudySection() {
           spellCheck={false}
         />
       </label>
-      <div className="menu__options" role="radiogroup" aria-labelledby="menu-study-label">
-        {CONDITIONS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={state.condition === c.id}
-            className="menu__option"
-            onClick={() => dispatch({ type: 'condition/set', condition: c.id })}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+      <p className="menu__note">Condition: {state.condition === 'full' ? 'VibeFM' : 'Baseline'} (set under Mode).</p>
       <label className="menu__field">
         <span>Minutes (0 = no limit)</span>
         <input
@@ -196,6 +304,6 @@ function StudySection() {
       {musicReady && participant && !PARTICIPANT_PATTERN.test(participant.trim()) && (
         <p className="menu__note">Use letters, numbers, - or _ only.</p>
       )}
-    </section>
+    </div>
   );
 }
