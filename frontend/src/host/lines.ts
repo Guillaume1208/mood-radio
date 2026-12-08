@@ -20,7 +20,7 @@ function spoken(name: string): string {
 
 export const WELCOME_FULL =
   "What's good, welcome to Vibe FM. I'm your host, and I've been going through your music. " +
-  "So here's the deal. I pick the songs. If you hear one you love, hit thumbs up I'll keep that energy going. " +
+  "Here's the deal. I pick the songs. If you hear one you love, hit thumbs up I'll keep that energy going. " +
   "If you're not feeling it, hit thumbs down I'll take us somewhere else. " +
   "If you want to steer, swipe up for the radio panel. The station knob sets the playlist I start from. " +
   "The discovery knob decides how far I drift from it. You can also tell me what mood you're in. " +

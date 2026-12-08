@@ -53,8 +53,10 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    load_dotenv(REPO_DIR / ".env")
-    load_dotenv(BACKEND_DIR / ".env")
+    # .env wins over settings left in the terminal (an old `export OLLAMA_MODEL=...` would otherwise
+    # silently keep the old value). Loaded last = wins, so the repo's .env beats backend/.env.
+    load_dotenv(BACKEND_DIR / ".env", override=True)
+    load_dotenv(REPO_DIR / ".env", override=True)
     return Settings(
         client_id=os.getenv("SPOTIFY_CLIENT_ID", "").strip(),
         client_secret=os.getenv("SPOTIFY_CLIENT_SECRET", "").strip(),
